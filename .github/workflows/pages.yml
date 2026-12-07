@@ -27,12 +27,27 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Collect the site
-        # source/ holds the original Fusion OBJ and MTL files. Leave it out
-        # so the published site is only the page, the snippet, and the models.
+        # source/ holds the original Fusion OBJ and MTL files. The local
+        # share program stays off the website. Private client pages live in
+        # s/<id>/ and are copied here. The demo page does not link to them.
         run: |
           mkdir -p _site
           cp index.html .nojekyll _site/
           cp -R models embed _site/
+          if [ -d s ]; then
+            mkdir -p _site/s
+            for dir in s/*/; do
+              [ -d "$dir" ] || continue
+              name=$(basename "$dir")
+              case "$name" in
+                *[!a-z2-9]*) continue ;;
+              esac
+              if [ "${#name}" -lt 12 ]; then
+                continue
+              fi
+              cp -R "$dir" "_site/s/$name"
+            done
+          fi
 
       - name: Configure Pages
         uses: actions/configure-pages@v6

@@ -168,6 +168,7 @@ The script:
 - Centers the piece and sits it on the floor, which is what "View in your room" uses.
 - Shrinks textures so the long side is at most **2048** pixels. Photographs (color, glow) become WebP. Normal maps and the other data textures become **lossless** WebP, so shading does not pick up compression blotches. A texture that is one flat color is stored as a material color instead.
 - Compresses the mesh with **Draco**. `--compress meshopt` is the other option. `--compress none` leaves the mesh uncompressed.
+- `--texture-format jpeg` stores photographs as JPEG instead of WebP. Private client pages use that together with `--compress none`, because Android's room viewer cannot read WebP or Draco. The catalog commands above stay on the default.
 - Drops cameras, lights, and animations. The page lights the piece itself.
 - With `--poster`, writes a `poster.webp` no larger than 1600 pixels next to the model.
 
@@ -234,6 +235,14 @@ The repository has to stay **public**. jsDelivr and the shop both fetch the file
 
 You can re-run it any time from **Actions → Publish GitHub Pages → Run workflow**.
 
+## Private client links
+
+`client-share/` is a small program for a Windows PC. Drop an FBX, GLB, glTF, USDZ, or OBJ, and it builds a private page with one link and a QR code. The steps are in [`client-share/HOW-TO.md`](client-share/HOW-TO.md).
+
+Each page is `s/<id>/` with an id that is hard to guess. The demo page does not list those pages. GitHub Pages still publishes the folder, so the link works. The original file stays on the PC. Taking a page down removes it from the site and leaves the original where it is.
+
+A GLB is optimized as it stands, including its materials, and an iPhone file is made from it. A USDZ is sent to iPhones as exported, and a GLB is made from it for Android and the browser. If a USDZ cannot be converted, export an FBX from Fusion instead.
+
 ## Files
 
 | Path | Purpose |
@@ -254,6 +263,9 @@ You can re-run it any time from **Actions → Publish GitHub Pages → Run workf
 | `scripts/optimize.mjs` | The Node prep script (`@gltf-transform`, Sharp, Draco, Meshopt). Reads GLB, glTF, and Fusion OBJ+MTL |
 | `scripts/glb-to-usdz.mjs` | Writes a Quick Look USDZ from a finished GLB. `scripts/pack_usdz.py` packs it with OpenUSD (`pip install usd-core`) |
 | `scripts/textures/` | Photographic walnut grain used for walnut parts |
-| `.github/workflows/pages.yml` | Publishes the site from `main` |
+| `.github/workflows/pages.yml` | Publishes the site from `main`, including private pages under `s/` |
+| `client-share/` | The Windows program that makes a private client link. See [`client-share/HOW-TO.md`](client-share/HOW-TO.md) |
+| `s/<id>/` | One private client page. Not listed on the demo page |
+| `scripts/usdz_to_gltf.py` | Reads a USDZ into a glTF so the share program can show it on the web |
 
 Check the script with `npm test` after `npm install`. Node.js 20 or newer.

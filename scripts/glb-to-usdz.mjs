@@ -10,7 +10,7 @@
  * (pip install usd-core).
  */
 import { createHash } from 'node:crypto';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -418,6 +418,42 @@ function centimetres(min, max) {
   return [0, 2, 1].map((axis) => ((max[axis] - min[axis]) * 100).toFixed(2));
 }
 
+/** Python that can import OpenUSD. Windows usually exposes `python`, not `python3`. */
+export function resolvePython() {
+  const candidates = process.env.ARTESAO_PYTHON
+    ? [process.env.ARTESAO_PYTHON]
+    : ['python3', 'python'];
+  for (const bin of candidates) {
+    const probe = spawnSync(bin, ['-c', 'import pxr.Usd'], { encoding: 'utf8' });
+    if (probe.status === 0) return bin;
+  }
+  return null;
+}
+
+function runPython(script, args) {
+  const bin = resolvePython();
+  if (!bin) {
+    return Promise.reject(new Error('Python 3 with OpenUSD is required. Install Python, then run: pip install usd-core'));
+  }
+  return new Promise((resolve, reject) => {
+    const child = spawn(bin, [script, ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const stdout = [];
+    const stderr = [];
+    child.stdout.on('data', (chunk) => stdout.push(chunk));
+    child.stderr.on('data', (chunk) => stderr.push(chunk));
+    child.on('error', () => {
+      reject(new Error('Python 3 with OpenUSD is required. Install Python, then run: pip install usd-core'));
+    });
+    child.on('close', (status) => {
+      resolve({
+        status,
+        stdout: Buffer.concat(stdout).toString('utf8'),
+        stderr: Buffer.concat(stderr).toString('utf8'),
+      });
+    });
+  });
+}
+
 export async function convertGlbToUsdz(input, output) {
   const resolvedInput = path.resolve(input);
   const resolvedOutput = path.resolve(output);
@@ -439,13 +475,7 @@ export async function convertGlbToUsdz(input, output) {
     await buildExtract(document, workdir);
     await mkdir(path.dirname(resolvedOutput), { recursive: true });
     const packScript = fileURLToPath(new URL('./pack_usdz.py', import.meta.url));
-    const python = spawnSync('python3', [packScript, workdir, resolvedOutput], {
-      encoding: 'utf8',
-      maxBuffer: 16 * 1024 * 1024,
-    });
-    if (python.error) {
-      throw new Error('Python 3 is required to pack the USDZ. Install it, then pip install usd-core.');
-    }
+    const python = await runPython(packScript, [workdir, resolvedOutput]);
     if (python.stderr) process.stderr.write(python.stderr);
     if (python.status !== 0) {
       const detail = [python.stdout?.trim(), python.stderr?.trim()].filter(Boolean).join('\n');

@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Artesão 3D Share</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --paper: #f6f1ea;
+      --ink: #2b241f;
+      --muted: #7a6e64;
+      --line: #e0d5c8;
+      --brass: #8a6a3b;
+      --card: #fffdf9;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: Inter, system-ui, sans-serif;
+      font-weight: 400;
+      line-height: 1.5;
+    }
+    header, main { width: min(760px, calc(100% - 32px)); margin: 0 auto; }
+    header { padding: 28px 0 8px; }
+    .mark {
+      margin: 0;
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: 32px;
+      letter-spacing: 0.16em;
+      font-weight: 600;
+    }
+    .fine {
+      margin: 0;
+      color: var(--brass);
+      font-size: 11px;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+    }
+    h1 {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-weight: 500;
+      font-size: 44px;
+      line-height: 1;
+      margin: 18px 0 8px;
+    }
+    .lede { margin: 0 0 18px; color: #4a4038; max-width: 58ch; }
+    .banner {
+      background: #fff6e8;
+      border: 1px solid #e4c48a;
+      padding: 12px 14px;
+      margin: 0 0 16px;
+    }
+    .banner p { margin: 0 0 6px; }
+    .banner p:last-child { margin: 0; }
+    form, .result, .past {
+      background: var(--card);
+      border: 1px solid var(--line);
+      padding: 18px;
+      margin: 0 0 16px;
+    }
+    .drop {
+      border: 1.5px dashed #c4b4a4;
+      min-height: 160px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 24px;
+      background: #fbf7f2;
+      cursor: pointer;
+    }
+    .drop.over { border-color: var(--ink); background: #fff; }
+    .drop strong { font-family: "Cormorant Garamond", Georgia, serif; font-size: 28px; font-weight: 500; }
+    .drop span { color: var(--muted); }
+    label { display: block; margin-top: 14px; font-size: 14px; }
+    input[type="text"], select {
+      width: 100%;
+      margin-top: 6px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      font: 16px/1.4 Inter, system-ui, sans-serif;
+    }
+    details { margin-top: 14px; color: var(--muted); }
+    details summary { cursor: pointer; color: var(--ink); }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    button, .file-btn {
+      border: 0;
+      background: var(--ink);
+      color: var(--paper);
+      min-height: 48px;
+      padding: 0 18px;
+      font: 500 14px/1 Inter, system-ui, sans-serif;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    button.secondary, .file-btn { background: transparent; color: var(--ink); border: 1px solid var(--ink); }
+    button:disabled { opacity: 0.55; cursor: wait; }
+    button.danger { background: transparent; color: #7a3030; border: 1px solid #c9a3a3; letter-spacing: 0.04em; }
+    .step { min-height: 1.4em; color: var(--brass); margin: 12px 0 0; }
+    .url {
+      width: 100%;
+      font: 15px/1.4 ui-monospace, monospace;
+      padding: 12px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+    .qr { display: grid; justify-content: center; margin-top: 14px; background: #fff; }
+    .qr svg { width: 220px; height: 220px; }
+    .size { margin: 8px 0 0; }
+    .warn { color: #7a3030; }
+    .share {
+      display: grid;
+      gap: 6px;
+      padding: 12px 0;
+      border-top: 1px solid var(--line);
+    }
+    .share:first-of-type { border-top: 0; }
+    .share h2 {
+      margin: 0;
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: 26px;
+      font-weight: 500;
+    }
+    .meta { color: var(--muted); font-size: 13px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; }
+    a { color: var(--brass); }
+    footer { width: min(760px, calc(100% - 32px)); margin: 0 auto 32px; color: var(--muted); font-size: 13px; }
+    input.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  </style>
+</head>
+<body>
+  <header>
+    <p class="mark">ARTESÃO</p>
+    <p class="fine">Fine Furniture</p>
+    <h1>3D Share</h1>
+    <p class="lede">Drop in a piece. You get one private link to send your client, so they can look at it in 3D and place it in their room.</p>
+    <div class="banner" id="banner" hidden></div>
+  </header>
+  <main>
+    <form id="form">
+      <label class="drop" id="drop">
+        <input class="hidden" id="files" type="file" multiple>
+        <div>
+          <strong>Drop the file here</strong><br>
+          <span id="picked">FBX, GLB, glTF, USDZ, or OBJ</span>
+        </div>
+      </label>
+      <div class="actions">
+        <label class="file-btn">Choose a file<input class="hidden" id="choose" type="file" multiple></label>
+        <label class="file-btn">Choose a folder<input class="hidden" id="folder" type="file" webkitdirectory multiple></label>
+      </div>
+      <label>Name for your client
+        <input id="name" type="text" maxlength="140" placeholder="Walnut dining table for the Smith family" autocomplete="off">
+      </label>
+      <details>
+        <summary>The piece comes out the wrong size</summary>
+        <label>Units in the file
+          <select id="units">
+            <option value="auto">Automatic</option>
+            <option value="cm">Centimeters (Fusion often uses these)</option>
+            <option value="mm">Millimeters</option>
+            <option value="m">Meters</option>
+            <option value="in">Inches</option>
+            <option value="ft">Feet</option>
+          </select>
+        </label>
+        <label>Which way is up
+          <select id="up">
+            <option value="">Automatic</option>
+            <option value="y">Already upright</option>
+            <option value="z">Lying on its side</option>
+          </select>
+        </label>
+        <p>Leave these on automatic unless the finished size is wrong. A USDZ already has its size saved in the file.</p>
+      </details>
+      <div class="actions">
+        <button id="create" type="submit">Create link</button>
+      </div>
+      <p class="step" id="step" aria-live="polite"></p>
+    </form>
+    <section class="result" id="result" hidden>
+      <p id="copied">The link is copied. Paste it into an email or a text.</p>
+      <input class="url" id="url" readonly>
+      <p class="size" id="size"></p>
+      <p class="warn" id="warn"></p>
+      <div class="qr" id="qr"></div>
+    </section>
+    <section class="past">
+      <h2 style="font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 500; font-size: 32px; margin: 0 0 8px;">Past links</h2>
+      <div id="list"><p class="meta">No links yet.</p></div>
+    </section>
+  </main>
+  <footer>Links are private. They are not listed on the model page. Taking one down leaves the original file on this computer.</footer>
+  <script>
+    const drop = document.getElementById('drop');
+    const picked = document.getElementById('picked');
+    const form = document.getElementById('form');
+    const create = document.getElementById('create');
+    const step = document.getElementById('step');
+    let chosen = [];
+    let pendingName = '';
+
+    function describe(files) {
+      if (!files.length) {
+        picked.textContent = pendingName ? pendingName : 'FBX, GLB, glTF, USDZ, or OBJ';
+        return;
+      }
+      picked.textContent = files.length === 1 ? files[0].name : `${files.length} files, including ${files[0].name}`;
+    }
+
+    async function filesFromList(fileList) {
+      chosen = [...fileList];
+      pendingName = '';
+      describe(chosen);
+    }
+
+    async function filesFromDrop(dataTransfer) {
+      const items = [...dataTransfer.items || []];
+      const entries = items.map((item) => item.webkitGetAsEntry && item.webkitGetAsEntry()).filter(Boolean);
+      if (!entries.length) {
+        await filesFromList(dataTransfer.files);
+        return;
+      }
+      const files = [];
+      async function walk(entry, prefix) {
+        if (entry.isFile) {
+          const file = await new Promise((resolve, reject) => entry.file(resolve, reject));
+          const named = new File([file], prefix + file.name, { type: file.type });
+          files.push(named);
+        } else if (entry.isDirectory) {
+          const reader = entry.createReader();
+          const children = [];
+          let batch;
+          do {
+            batch = await new Promise((resolve, reject) => reader.readEntries(resolve, reject));
+            children.push(...batch);
+          } while (batch.length);
+          for (const child of children) await walk(child, `${prefix}${entry.name}/`);
+        }
+      }
+      for (const entry of entries) await walk(entry, '');
+      chosen = files;
+      pendingName = '';
+      describe(chosen);
+    }
+
+    drop.addEventListener('dragover', (event) => {
+      event.preventDefault();
+      drop.classList.add('over');
+    });
+    drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+    drop.addEventListener('drop', async (event) => {
+      event.preventDefault();
+      drop.classList.remove('over');
+      await filesFromDrop(event.dataTransfer);
+    });
+    document.getElementById('choose').addEventListener('change', (event) => filesFromList(event.target.files));
+    document.getElementById('folder').addEventListener('change', (event) => {
+      chosen = [...event.target.files].map((file) => new File([file], file.webkitRelativePath || file.name, { type: file.type }));
+      pendingName = '';
+      describe(chosen);
+    });
+
+    function showResult(job) {
+      const result = document.getElementById('result');
+      result.hidden = false;
+      document.getElementById('url').value = job.url || '';
+      document.getElementById('copied').textContent = job.state === 'done'
+        ? 'The link is copied. Paste it into an email or a text.'
+        : 'The link is here. If it does not open yet, wait a minute and try it.';
+      document.getElementById('size').textContent = job.sizeLabel ? `Finished size: ${job.sizeLabel}.` : '';
+      document.getElementById('warn').textContent = job.warning || '';
+      const qr = document.getElementById('qr');
+      qr.replaceChildren();
+      if (job.qr && job.qr.trim().startsWith('<svg')) qr.innerHTML = job.qr;
+      if (job.url && navigator.clipboard) navigator.clipboard.writeText(job.url).catch(() => {});
+    }
+
+    async function poll(id) {
+      const response = await fetch(`/api/jobs/${id}`);
+      const job = await response.json();
+      if (!response.ok) throw new Error(job.error || 'The link could not be created.');
+      step.textContent = job.step || '';
+      if (job.state === 'working') {
+        await new Promise((resolve) => setTimeout(resolve, 800));
+        return poll(id);
+      }
+      if (job.url) showResult(job);
+      if (job.state === 'error') throw new Error(job.error || 'The link could not be created.');
+      await loadShares();
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      create.disabled = true;
+      step.textContent = 'Reading the file';
+      document.getElementById('result').hidden = true;
+      try {
+        let response;
+        if (chosen.length) {
+          const body = new FormData();
+          body.set('name', document.getElementById('name').value);
+          body.set('units', document.getElementById('units').value);
+          body.set('up', document.getElementById('up').value);
+          for (const file of chosen) body.append('file', file, file.name);
+          response = await fetch('/api/jobs', { method: 'POST', body });
+        } else {
+          response = await fetch('/api/jobs', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+              usePending: true,
+              name: document.getElementById('name').value,
+              units: document.getElementById('units').value,
+              up: document.getElementById('up').value,
+            }),
+          });
+        }
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || 'The link could not be created.');
+        await poll(payload.id);
+        step.textContent = '';
+      } catch (error) {
+        step.textContent = error.message;
+      } finally {
+        create.disabled = false;
+      }
+    });
+
+    function when(iso) {
+      if (!iso) return '';
+      const date = new Date(iso);
+      if (Number.isNaN(date.getTime())) return '';
+      return date.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+    }
+
+    async function loadShares() {
+      const response = await fetch('/api/shares');
+      const payload = await response.json();
+      const list = document.getElementById('list');
+      list.replaceChildren();
+      const shares = payload.shares || [];
+      if (!shares.length) {
+        const empty = document.createElement('p');
+        empty.className = 'meta';
+        empty.textContent = 'No links yet.';
+        list.append(empty);
+        return;
+      }
+      for (const share of shares) {
+        const block = document.createElement('article');
+        block.className = 'share';
+        const title = document.createElement('h2');
+        title.textContent = share.name || 'Custom piece';
+        const meta = document.createElement('p');
+        meta.className = 'meta';
+        const state = share.status === 'unpublished' ? 'Taken down' : 'Live';
+        meta.textContent = [state, when(share.created), share.sizeLabel].filter(Boolean).join(' · ');
+        block.append(title, meta);
+        if (share.status !== 'unpublished' && share.url) {
+          const row = document.createElement('div');
+          row.className = 'row';
+          const copy = document.createElement('button');
+          copy.type = 'button';
+          copy.className = 'secondary';
+          copy.textContent = 'Copy link';
+          copy.addEventListener('click', () => navigator.clipboard.writeText(share.url));
+          const down = document.createElement('button');
+          down.type = 'button';
+          down.className = 'danger';
+          down.textContent = 'Take down';
+          down.addEventListener('click', async () => {
+            if (!confirm('Take down this link? Your client will no longer be able to open it. The original file stays on this computer.')) return;
+            down.disabled = true;
+            const result = await fetch(`/api/shares/${share.id}/unpublish`, { method: 'POST' });
+            const body = await result.json();
+            down.disabled = false;
+            if (!result.ok) {
+              alert(body.error || 'The link could not be taken down.');
+              return;
+            }
+            await loadShares();
+          });
+          row.append(copy, down);
+          block.append(row);
+        }
+        list.append(block);
+      }
+    }
+
+    async function loadStatus() {
+      const response = await fetch('/api/status');
+      const status = await response.json();
+      const banner = document.getElementById('banner');
+      if (status.pendingName && !chosen.length) {
+        pendingName = status.pendingName;
+        describe([]);
+      }
+      if (status.ready) {
+        banner.hidden = true;
+        return;
+      }
+      banner.hidden = false;
+      banner.replaceChildren();
+      const lead = document.createElement('p');
+      lead.textContent = 'Setup is not finished, so a link cannot be published yet.';
+      banner.append(lead);
+      for (const problem of status.problems || []) {
+        const line = document.createElement('p');
+        line.textContent = problem;
+        banner.append(line);
+      }
+      if (status.configPath) {
+        const line = document.createElement('p');
+        line.textContent = `Config file: ${status.configPath}`;
+        banner.append(line);
+      }
+    }
+
+    loadStatus();
+    loadShares();
+  </script>
+</body>
+</html>
