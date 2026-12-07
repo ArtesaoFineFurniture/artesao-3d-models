@@ -20,7 +20,7 @@ import { getBounds } from '@gltf-transform/core';
 import sharp from 'sharp';
 
 import { createIO } from './optimize.mjs';
-import { bakeTextureTransforms, ensureUvs } from './quicklook-prep.mjs';
+import { bakeNormalScales, bakeTextureTransforms, ensureUvs } from './quicklook-prep.mjs';
 
 const MESH_MAGIC = 0x314d4553;
 const BOUNDS_TOLERANCE_M = 0.0005;
@@ -476,6 +476,7 @@ export async function convertGlbToUsdz(input, output) {
     // The GLB on disk is not touched. These fixes only apply to the copy in memory.
     bakeTextureTransforms(document);
     ensureUvs(document);
+    await bakeNormalScales(document);
     await buildExtract(document, workdir);
     await mkdir(path.dirname(resolvedOutput), { recursive: true });
     const packScript = fileURLToPath(new URL('./pack_usdz.py', import.meta.url));

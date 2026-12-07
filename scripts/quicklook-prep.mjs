@@ -181,3 +181,44 @@ export function ensureUvs(document) {
   }
   return added;
 }
+
+/**
+ * Quick Look only reads normal maps at full strength. When a material turns
+ * its normal map down (Blender's Normal Map Strength, glTF normalScale), write
+ * that strength into a copy of the picture and set the scale back to 1.
+ */
+export async function bakeNormalScales(document) {
+  const { default: sharp } = await import('sharp');
+  const done = new Map();
+  for (const material of document.getRoot().listMaterials()) {
+    const scale = material.getNormalScale();
+    if (Math.abs(scale - 1) <= 1e-4) continue;
+    const texture = material.getNormalTexture();
+    if (!texture || !texture.getImage()) {
+      material.setNormalScale(1);
+      continue;
+    }
+    const key = `${document.getRoot().listTextures().indexOf(texture)}:${scale.toFixed(4)}`;
+    if (!done.has(key)) {
+      const { data, info } = await sharp(Buffer.from(texture.getImage())).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+      const out = Buffer.alloc(data.length);
+      for (let i = 0; i < data.length; i += 3) {
+        const x = (data[i] / 255 * 2 - 1) * scale;
+        const y = (data[i + 1] / 255 * 2 - 1) * scale;
+        const z = data[i + 2] / 255 * 2 - 1;
+        const length = Math.hypot(x, y, z) || 1;
+        out[i] = Math.round((x / length * 0.5 + 0.5) * 255);
+        out[i + 1] = Math.round((y / length * 0.5 + 0.5) * 255);
+        out[i + 2] = Math.round((z / length * 0.5 + 0.5) * 255);
+      }
+      const png = await sharp(out, { raw: { width: info.width, height: info.height, channels: 3 } }).png().toBuffer();
+      const copy = texture.clone()
+        .setName(`${texture.getName() || 'normal'}_strength_${scale.toFixed(2)}`)
+        .setImage(new Uint8Array(png))
+        .setMimeType('image/png')
+        .setURI('');
+      done.set(key, copy);
+    }
+    material.setNormalTexture(done.get(key)).setNormalScale(1);
+  }
+}
