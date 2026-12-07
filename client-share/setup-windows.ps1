@@ -47,7 +47,7 @@ Install-IfMissing gh GitHub.cli
 Install-IfMissing python Python.Python.3.12
 
 Write-Host 'Installing the 3D packager...'
-& python -m pip install --user --upgrade usd-core
+& python -m pip install --user --upgrade usd-core numpy
 if ($LASTEXITCODE -ne 0) { throw 'Could not install the 3D packager. Run setup again.' }
 
 $toolDir = Join-Path $env:LOCALAPPDATA 'Artesao3DShare'
@@ -78,7 +78,10 @@ if (-not (Test-Path $configPath)) {
     branch = 'main'
     remote = 'origin'
     fbx2gltf = $fbx
-  } | ConvertTo-Json | Set-Content -Path $configPath -Encoding utf8
+  } | ConvertTo-Json | ForEach-Object {
+    # Plain UTF-8 without a byte order mark, so the tool can read it.
+    [IO.File]::WriteAllText($configPath, $_, (New-Object System.Text.UTF8Encoding $false))
+  }
 } else {
   Write-Host "Left the existing config in place: $configPath"
 }

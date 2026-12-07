@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+  <link href="__STRIP_FONT_HREF__" rel="stylesheet">
   <style>
     :root {
       --paper: #f6f1ea;
@@ -27,20 +28,17 @@
     }
     header, main { width: min(760px, calc(100% - 32px)); margin: 0 auto; }
     header { padding: 28px 0 8px; }
-    .mark {
-      margin: 0;
-      font-family: "Cormorant Garamond", Georgia, serif;
-      font-size: 32px;
-      letter-spacing: 0.16em;
-      font-weight: 600;
+    /* The logo lockup, as on the logo file: gold on charcoal over the gold strip. */
+    header .brand {
+      display: inline-block;
+      width: 248px;
+      padding-top: 18px;
+      background: #26231f;
+      --brand-width: 168px;
+      --brand-gap: 14px;
     }
-    .fine {
-      margin: 0;
-      color: var(--brass);
-      font-size: 11px;
-      letter-spacing: 0.28em;
-      text-transform: uppercase;
-    }
+    header .brand-strip { font-size: 8.5px; padding: 7px 8px 7px calc(8px + 0.32em); }
+/*__BRAND_CSS__*/
     h1 {
       font-family: "Cormorant Garamond", Georgia, serif;
       font-weight: 500;
@@ -137,8 +135,7 @@
 </head>
 <body>
   <header>
-    <p class="mark">ARTESÃO</p>
-    <p class="fine">Fine Furniture</p>
+    <!--__BRAND__-->
     <h1>3D Share</h1>
     <p class="lede">Drop in a piece. You get one private link to send your client, so they can look at it in 3D and place it in their room.</p>
     <div class="banner" id="banner" hidden></div>

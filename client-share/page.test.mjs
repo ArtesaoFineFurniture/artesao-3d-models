@@ -21,7 +21,9 @@ test('the share page is a private Artesão viewer with room-scale AR', () => {
   assert.match(html, /viewer\.canActivateAR\) viewer\.activateAR\(\)/);
   assert.match(html, /href="https:\/\/artesao\.ca\/quote"/);
   assert.match(html, /Made to order in Wetaskiwin, Alberta/);
-  assert.match(html, /ARTESÃO/);
+  assert.match(html, /aria-label="Artesão"/);
+  assert.match(html, /class="brand-strip"><span>Fine Furniture<\/span> <span>&amp; Custom Woodworking<\/span>/);
+  assert.match(html, /#e0a928/);
   assert.match(html, /Walnut dining table for the Smith family/);
   assert.match(html, /rel="ar" href="model\.usdz"/);
   for (const pattern of banned) assert.equal(pattern.test(html), false, pattern);

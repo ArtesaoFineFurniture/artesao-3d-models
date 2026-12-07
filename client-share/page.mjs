@@ -3,6 +3,7 @@
  * model-viewer talks to Quick Look on iPhone (the USDZ) and to Scene Viewer
  * or WebXR on Android (the GLB).
  */
+import { BRAND_CSS, brandLockup, LOGO_GOLD, STRIP_FONT_HREF } from './brand.mjs';
 
 export function escapeHtml(value) {
   return String(value)
@@ -35,11 +36,12 @@ export function renderSharePage({ name }) {
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+  <link href="${STRIP_FONT_HREF}" rel="stylesheet">
   <style>
     :root {
       --ivory: #f3ead9;
       --muted: #cbbfaa;
-      --brass: #c6a15b;
+      --brass: ${LOGO_GOLD};
       --ink: #16110e;
       --stage: #241c17;
     }
@@ -52,26 +54,11 @@ export function renderSharePage({ name }) {
       font-weight: 500;
     }
     header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      gap: 16px;
-      padding: 22px 6vw 18px;
-      border-bottom: 1px solid rgba(198, 161, 91, 0.45);
+      padding: 30px 0 0;
+      --brand-width: clamp(158px, 44vw, 236px);
+      --brand-gap: 20px;
     }
-    .mark {
-      margin: 0;
-      font-size: 28px;
-      letter-spacing: 0.22em;
-      font-weight: 600;
-    }
-    .fine {
-      margin: 4px 0 0;
-      font-size: 11px;
-      letter-spacing: 0.34em;
-      text-transform: uppercase;
-      color: var(--brass);
-    }
+${BRAND_CSS}
     main {
       width: min(1100px, 100%);
       margin: 0 auto;
@@ -153,10 +140,7 @@ export function renderSharePage({ name }) {
 </head>
 <body>
   <header>
-    <div>
-      <p class="mark">ARTESÃO</p>
-      <p class="fine">Fine Furniture</p>
-    </div>
+    ${brandLockup()}
   </header>
   <main>
     <h1>${safe}</h1>

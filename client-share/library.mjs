@@ -38,7 +38,8 @@ export async function loadConfig(file = configFilePath()) {
   };
   let parsed = {};
   try {
-    parsed = JSON.parse(await readFile(file, 'utf8'));
+    // Windows PowerShell 5 saves UTF-8 with a byte order mark. JSON.parse rejects it.
+    parsed = JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/, ''));
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
   }

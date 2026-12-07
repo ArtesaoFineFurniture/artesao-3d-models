@@ -1,5 +1,6 @@
 @echo off
 setlocal
+set "PATH=C:\Program Files\GitHub CLI;C:\Program Files\Git\cmd;%PATH%"
 cd /d "%~dp0.."
 where node >nul 2>&1
 if errorlevel 1 (

@@ -239,6 +239,8 @@ You can re-run it any time from **Actions → Publish GitHub Pages → Run workf
 
 `client-share/` is a small program for a Windows PC. Drop an FBX, GLB, glTF, USDZ, or OBJ, and it builds a private page with one link and a QR code. The steps are in [`client-share/HOW-TO.md`](client-share/HOW-TO.md).
 
+From Blender, the **Artesão** sidebar tab does the same in one click, at real size. See [`blender/README.md`](blender/README.md).
+
 Each page is `s/<id>/` with an id that is hard to guess. The demo page does not list those pages. GitHub Pages still publishes the folder, so the link works. The original file stays on the PC. Taking a page down removes it from the site and leaves the original where it is.
 
 A GLB is optimized as it stands, including its materials, and an iPhone file is made from it. A USDZ is sent to iPhones as exported, and a GLB is made from it for Android and the browser. If a USDZ cannot be converted, export an FBX from Fusion instead.
@@ -265,6 +267,7 @@ A GLB is optimized as it stands, including its materials, and an iPhone file is 
 | `scripts/textures/` | Photographic walnut grain used for walnut parts |
 | `.github/workflows/pages.yml` | Publishes the site from `main`, including private pages under `s/` |
 | `client-share/` | The Windows program that makes a private client link. See [`client-share/HOW-TO.md`](client-share/HOW-TO.md) |
+| `blender/` | Blender add-on: one button exports the piece at real size and makes the client link. See [`blender/README.md`](blender/README.md) |
 | `s/<id>/` | One private client page. Not listed on the demo page |
 | `scripts/usdz_to_gltf.py` | Reads a USDZ into a glTF so the share program can show it on the web |
 

@@ -17,6 +17,7 @@ import {
   readRegistry,
   rememberShare,
 } from './library.mjs';
+import { BRAND_CSS, brandLockup, STRIP_FONT_HREF } from './brand.mjs';
 import { cleanName } from './page.mjs';
 import { publishShareDir, unpublishShareDir, waitUntilGone, waitUntilLive } from './publish.mjs';
 import { qrSvg } from './qr.mjs';
@@ -318,7 +319,10 @@ export async function startServer({
     try {
       const url = new URL(req.url || '/', `http://${host}`);
       if (req.method === 'GET' && url.pathname === '/') {
-        const html = await readFile(uiPath);
+        const html = (await readFile(uiPath, 'utf8'))
+          .replace('__STRIP_FONT_HREF__', STRIP_FONT_HREF)
+          .replace('/*__BRAND_CSS__*/', BRAND_CSS)
+          .replace('<!--__BRAND__-->', brandLockup());
         res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
         res.end(html);
         return;
@@ -427,6 +431,11 @@ export async function startServer({
         try {
           if (stored.length) {
             primary = await materialize(stored, uploadDir);
+          } else if (typeof fields.path === 'string' && fields.path) {
+            // The Blender button sends the path of the file it just exported.
+            const file = path.resolve(fields.path);
+            if ((await stat(file)).isDirectory()) throw new Error('Send one exported file, not a folder.');
+            primary = await materialize([{ abs: file, relative: safeRelative(path.basename(file)) }], uploadDir);
           } else if (fields.usePending && pending) {
             const found = [];
             const base = (await stat(pending)).isDirectory() ? pending : path.dirname(pending);

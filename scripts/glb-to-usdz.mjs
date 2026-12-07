@@ -20,6 +20,7 @@ import { getBounds } from '@gltf-transform/core';
 import sharp from 'sharp';
 
 import { createIO } from './optimize.mjs';
+import { bakeTextureTransforms, ensureUvs } from './quicklook-prep.mjs';
 
 const MESH_MAGIC = 0x314d4553;
 const BOUNDS_TOLERANCE_M = 0.0005;
@@ -240,9 +241,9 @@ async function buildExtract(document, workdir) {
       material.getMetallicRoughnessTextureInfo,
     );
     const normal = slot(material, 'normal', material.getNormalTexture, material.getNormalTextureInfo);
-    if (material.getOcclusionTexture() || material.getEmissiveTexture()) {
-      throw new Error(`${name} has an occlusion or emissive texture. Add it to the USDZ export before using that material.`);
-    }
+    // Occlusion and emissive pictures are left out of the iPhone file. Quick
+    // Look has no slot for Blender's packed occlusion map, and furniture does
+    // not glow. They stay in the GLB for the web viewer.
 
     const record = {
       name,
@@ -472,6 +473,9 @@ export async function convertGlbToUsdz(input, output) {
   const document = await io.read(resolvedInput);
   const workdir = await mkdtemp(path.join(tmpdir(), 'artesao-usdz-'));
   try {
+    // The GLB on disk is not touched. These fixes only apply to the copy in memory.
+    bakeTextureTransforms(document);
+    ensureUvs(document);
     await buildExtract(document, workdir);
     await mkdir(path.dirname(resolvedOutput), { recursive: true });
     const packScript = fileURLToPath(new URL('./pack_usdz.py', import.meta.url));

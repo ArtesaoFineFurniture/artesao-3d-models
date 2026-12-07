@@ -27,6 +27,7 @@ import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import sharp from 'sharp';
 
 import { loadFusionObj } from './fusion-obj.mjs';
+import { bakeTextureTransforms, ensureUvs } from './quicklook-prep.mjs';
 
 export const UNIT_IN_METERS = {
   m: 1,
@@ -283,6 +284,9 @@ export async function optimizeDocument(document, options = {}) {
   const textureFormat = assertTextureFormat(options.textureFormat ?? 'webp');
   const placement = normalizeDocument(document, options);
   stripPresentationExtras(document);
+  // Blender's Mapping node (grain scale) arrives as a texture transform.
+  // Phones need it written into the UVs.
+  const baked = bakeTextureTransforms(document);
   await document.transform(
     center({ pivot: 'below' }),
     dedup(),
@@ -290,9 +294,20 @@ export async function optimizeDocument(document, options = {}) {
   );
   const textures = await compressTextures(document, maxTexture, textureFormat);
   await document.transform(prune());
+  // prune drops the UVs of a plain colour (brass, paint). The iPhone file needs one.
+  ensureUvs(document);
   await compressMesh(document, compress);
   const after = getBounds(defaultScene(document));
-  return { ...placement, after, textures, compress, maxTexture, textureFormat };
+  return {
+    ...placement,
+    after,
+    textures,
+    compress,
+    maxTexture,
+    textureFormat,
+    bakedTransforms: baked.changed,
+    notes: baked.notes,
+  };
 }
 
 function mimeLabel(mime) {
@@ -346,6 +361,8 @@ function printReport(input, output, inputBytes, outputBytes, report, poster) {
     console.log(`Using ${UNIT_NAMES[report.units]} (--units ${report.units}, ×${report.scale}).`);
   }
   console.log(report.up === 'z' ? 'Rotated the model from Z-up onto Y-up.' : 'Kept Y-up.');
+  if (report.bakedTransforms) console.log('Wrote the texture scale (Mapping node) into the UVs.');
+  for (const note of report.notes ?? []) console.log(note);
 
   if (report.textures.length === 0) {
     console.log('No textures found. If the wood and fabric should be in the file, export the .glb again with its materials.');

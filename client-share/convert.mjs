@@ -8,6 +8,7 @@ import { normals } from '@gltf-transform/functions';
 
 import { convertGlbToUsdz, resolvePython } from '../scripts/glb-to-usdz.mjs';
 import { createIO } from '../scripts/optimize.mjs';
+import { bakeTextureTransforms, ensureUvs } from '../scripts/quicklook-prep.mjs';
 import { cleanName, renderSharePage } from './page.mjs';
 
 const PRIMARY = new Set(['.fbx', '.glb', '.gltf', '.obj', '.usdz']);
@@ -55,8 +56,9 @@ export function safeRelative(name) {
 }
 
 /**
- * Quick Look needs a normal and a UV on every triangle. A flat color has no
- * picture, and the optimizer then drops the unused UV, so put a plain one back.
+ * Quick Look needs a normal and a UV on every triangle, and no texture
+ * transform. optimize.mjs already does this; it is repeated here so a file
+ * that skipped a step still makes an iPhone version.
  */
 async function ensureQuickLookAttributes(glbPath) {
   const io = await createIO();
@@ -68,18 +70,8 @@ async function ensureQuickLookAttributes(glbPath) {
     await document.transform(normals({ overwrite: false }));
     changed = true;
   }
-  for (const mesh of document.getRoot().listMeshes()) {
-    for (const primitive of mesh.listPrimitives()) {
-      const position = primitive.getAttribute('POSITION');
-      if (!position || primitive.getAttribute('TEXCOORD_0')) continue;
-      const accessor = document.createAccessor('uv')
-        .setType('VEC2')
-        .setArray(new Float32Array(position.getCount() * 2))
-        .setBuffer(position.getBuffer() ?? document.createBuffer());
-      primitive.setAttribute('TEXCOORD_0', accessor);
-      changed = true;
-    }
-  }
+  if (bakeTextureTransforms(document).changed) changed = true;
+  if (ensureUvs(document) > 0) changed = true;
   if (changed) await io.write(glbPath, document);
 }
 
