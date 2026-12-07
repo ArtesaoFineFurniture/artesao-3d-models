@@ -192,7 +192,7 @@ test('a GLB is optimized, not reconverted, then published', { timeout: 120000 },
     const served = await fetch(pageUrl);
     const servedHtml = await served.text();
     assert.equal(served.status, 200);
-    assert.match(servedHtml, /ar-modes="scene-viewer webxr quick-look"/);
+    assert.match(servedHtml, /ar-modes="webxr quick-look"/);
     assert.match(servedHtml, /ios-src="model\.usdz"/);
     server.close();
     await rm(bare, { recursive: true, force: true });
