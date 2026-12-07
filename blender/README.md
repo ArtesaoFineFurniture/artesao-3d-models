@@ -1,4 +1,4 @@
-# Blender: Create client link
+# Blender: Artesão tab (client link and Twinmotion export)
 
 `artesao_client_link.py` adds an **Artesão** tab to Blender's sidebar with one
 button that turns the open model into a private client link.
@@ -28,6 +28,40 @@ Take a link down from the 3D Share app (**Open 3D Share** in the same tab).
   out of the iPhone file, and gives plain colours such as brass the UVs the
   iPhone file needs.
 - Shows progress in the status bar, then copies the link.
+
+## Export for Twinmotion
+
+The **Twinmotion** panel in the same Artesão tab has **Export for Twinmotion**.
+
+1. Press **Export for Twinmotion**. A file dialog opens, already set to
+   `<blend name> - Twinmotion.fbx` next to the .blend (the Desktop if the file
+   is not saved yet). Press **Export FBX**.
+2. The panel shows the saved file and its size in inches. **Open folder**
+   shows it in File Explorer.
+3. In Twinmotion, import the FBX with Up axis and Unit conversion on Auto.
+   Then set coat, sheen and normal strength on the wood material yourself.
+
+What it does:
+
+- Uses the same parts as the client link: every visible mesh, or only the
+  selection when *Selected objects only* is ticked.
+- Works on temporary copies, so the open scene, its UVs and its materials are
+  not changed.
+- Applies modifiers (Bevel, Smooth by Angle) on the copies.
+- Writes real size. The copies are scaled by *Scene > Units > Unit Scale* so
+  the geometry is in meters, and the FBX is written with Apply Unit and
+  FBX Units Scale, Z-up. Object scales stay 1.
+- Bakes the Grain Mapping node (scale, rotation, offset) into the UVs of the
+  copies, face by face for each material.
+- On the copied materials, connects the colour, normal and roughness pictures
+  straight to the Principled BSDF. When roughness comes from one channel of a
+  packed map (the green channel of the walnut occlusion-roughness map), it
+  saves a grey copy of that channel as the roughness picture.
+- Embeds the textures in the FBX and also copies them to a
+  `<name> - Twinmotion.fbm` folder beside it.
+
+Coat, sheen and normal strength are not carried by FBX. The panel lists the
+values the material uses so they can be set again in Twinmotion.
 
 ## Install
 

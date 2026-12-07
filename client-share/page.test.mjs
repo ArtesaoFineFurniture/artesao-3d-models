@@ -13,7 +13,7 @@ test('the share page is a private Artesão viewer with room-scale AR', () => {
   assert.match(html, /model-viewer\/4\.3\.1\/model-viewer\.min\.js/);
   assert.match(html, /src="model\.glb"/);
   assert.match(html, /ios-src="model\.usdz"/);
-  assert.match(html, /ar-modes="scene-viewer webxr quick-look"/);
+  assert.match(html, /ar-modes="webxr quick-look"/);
   assert.match(html, /ar-scale="fixed"/);
   assert.match(html, /ar-placement="floor"/);
   assert.match(html, /camera-controls/);

@@ -164,7 +164,7 @@ ${BRAND_CSS}
         shadow-softness="0.9"
         tone-mapping="neutral"
         ar
-        ar-modes="scene-viewer webxr quick-look"
+        ar-modes="webxr quick-look"
         ar-scale="fixed"
         ar-placement="floor"
         loading="eager"
