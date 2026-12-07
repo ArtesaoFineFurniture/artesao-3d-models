@@ -76,7 +76,7 @@ def real_size_cm(context, objects):
 
 def size_text(size):
     wide, deep, tall = size
-    return f"{wide:.1f} × {deep:.1f} × {tall:.1f} cm (W × D × H)"
+    return f"{wide / 2.54:.2f} × {deep / 2.54:.2f} × {tall / 2.54:.2f} in (W × D × H)"
 
 
 def size_looks_wrong(size):

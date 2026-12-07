@@ -8,7 +8,7 @@ button that turns the open model into a private client link.
 1. In Blender, press **N** and open the **Artesão** tab.
 2. Type the name the client should see (for example *Walnut coffee table*).
    Leave *Selected objects only* off to send every visible mesh.
-3. Press **Create client link**. Check the size it shows (W × D × H in cm)
+3. Press **Create client link**. Check the size it shows (W × D × H in inches)
    against the real piece, then press **Create link**.
 4. Wait for "Link copied" in the panel (a minute or two). Paste the link into
    your message to the client.
