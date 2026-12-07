@@ -185,35 +185,72 @@ async function describeTexture(texture) {
   };
 }
 
-async function compressTextures(document, maxTexture) {
+function assertTextureFormat(textureFormat) {
+  if (textureFormat !== 'webp' && textureFormat !== 'jpeg') {
+    throw new Error('texture format must be webp or jpeg.');
+  }
+  return textureFormat;
+}
+
+async function compressTextures(document, maxTexture, textureFormat) {
   const limit = [maxTexture, maxTexture];
   const before = new Map();
   for (const texture of document.getRoot().listTextures()) {
     before.set(texture, await describeTexture(texture));
   }
 
-  await document.transform(
-    textureCompress({
-      encoder: sharp,
-      targetFormat: 'webp',
-      resize: limit,
-      slots: COLOR_SLOTS,
-      quality: 82,
-    }),
-    textureCompress({
-      encoder: sharp,
-      targetFormat: 'webp',
-      resize: limit,
-      slots: DATA_SLOTS,
-      lossless: true,
-      resizeFilter: TextureResizeFilter.LANCZOS2,
-    }),
-    textureCompress({
-      encoder: sharp,
-      resize: limit,
-      formats: /image\/(png|jpe?g)/,
-    }),
-  );
+  // JPEG (and PNG where a photograph needs transparency) is what Android's
+  // room viewer can read. WebP is smaller, and it is what the catalog uses,
+  // but that viewer rejects WebP and Draco.
+  if (textureFormat === 'jpeg') {
+    await document.transform(
+      textureCompress({
+        encoder: sharp,
+        targetFormat: 'jpeg',
+        resize: limit,
+        slots: COLOR_SLOTS,
+        quality: 82,
+      }),
+      textureCompress({
+        encoder: sharp,
+        targetFormat: 'jpeg',
+        resize: limit,
+        slots: DATA_SLOTS,
+        quality: 92,
+        chromaSubsampling: '4:4:4',
+        resizeFilter: TextureResizeFilter.LANCZOS2,
+      }),
+      textureCompress({
+        encoder: sharp,
+        targetFormat: 'png',
+        resize: limit,
+        formats: /image\/webp/,
+      }),
+    );
+  } else {
+    await document.transform(
+      textureCompress({
+        encoder: sharp,
+        targetFormat: 'webp',
+        resize: limit,
+        slots: COLOR_SLOTS,
+        quality: 82,
+      }),
+      textureCompress({
+        encoder: sharp,
+        targetFormat: 'webp',
+        resize: limit,
+        slots: DATA_SLOTS,
+        lossless: true,
+        resizeFilter: TextureResizeFilter.LANCZOS2,
+      }),
+      textureCompress({
+        encoder: sharp,
+        resize: limit,
+        formats: /image\/(png|jpe?g)/,
+      }),
+    );
+  }
 
   const textures = [];
   for (const texture of document.getRoot().listTextures()) {
@@ -243,6 +280,7 @@ export async function optimizeDocument(document, options = {}) {
   document.setLogger(new Logger(Logger.Verbosity.WARN));
   const maxTexture = assertMaxTexture(options.maxTexture ?? 2048);
   const compress = options.compress ?? 'draco';
+  const textureFormat = assertTextureFormat(options.textureFormat ?? 'webp');
   const placement = normalizeDocument(document, options);
   stripPresentationExtras(document);
   await document.transform(
@@ -250,11 +288,11 @@ export async function optimizeDocument(document, options = {}) {
     dedup(),
     prune(),
   );
-  const textures = await compressTextures(document, maxTexture);
+  const textures = await compressTextures(document, maxTexture, textureFormat);
   await document.transform(prune());
   await compressMesh(document, compress);
   const after = getBounds(defaultScene(document));
-  return { ...placement, after, textures, compress, maxTexture };
+  return { ...placement, after, textures, compress, maxTexture, textureFormat };
 }
 
 function mimeLabel(mime) {
@@ -312,7 +350,11 @@ function printReport(input, output, inputBytes, outputBytes, report, poster) {
   if (report.textures.length === 0) {
     console.log('No textures found. If the wood and fabric should be in the file, export the .glb again with its materials.');
   } else {
-    console.log(`Textures capped at ${report.maxTexture}px. Color maps are WebP. Normal and other data maps are lossless WebP.`);
+    if (report.textureFormat === 'jpeg') {
+      console.log(`Textures capped at ${report.maxTexture}px. Photographs are JPEG so a phone can place the piece in the room. A picture that needs transparency stays PNG.`);
+    } else {
+      console.log(`Textures capped at ${report.maxTexture}px. Color maps are WebP. Normal and other data maps are lossless WebP.`);
+    }
     for (const texture of report.textures) {
       const name = texture.after?.name || texture.before?.name || 'texture';
       const from = texture.before;
@@ -359,6 +401,9 @@ Options:
                                grey is the grey-brown Windsor stain. Default: warm.
   --compress draco|meshopt|none
                                Mesh compression. Default: draco.
+  --texture-format webp|jpeg   Photograph format. Default: webp.
+                               jpeg is for Android's room viewer, which
+                               cannot read WebP. Use it with --compress none.
   --max-texture <pixels>       Longest side of any texture. Default: 2048.
   --poster <image>             Also write poster.webp next to the model (max 1600px).
   -h, --help                   Show this help.
@@ -395,6 +440,7 @@ async function main(argv) {
       wood: { type: 'string', default: 'auto' },
       stain: { type: 'string', default: 'warm' },
       compress: { type: 'string', default: 'draco' },
+      'texture-format': { type: 'string', default: 'webp' },
       'max-texture': { type: 'string', default: '2048' },
       poster: { type: 'string' },
       help: { type: 'boolean', short: 'h', default: false },
@@ -447,6 +493,7 @@ async function main(argv) {
     units: values.units,
     up: values.up ?? (isObj ? 'z' : 'y'),
     compress: values.compress,
+    textureFormat: values['texture-format'],
     maxTexture: values['max-texture'],
   });
   report.woodSummary = woodSummary;

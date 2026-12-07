@@ -193,3 +193,21 @@ test('the command writes a floored glb and a poster', async () => {
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test('jpeg output stays readable by Android room viewer', async () => {
+  const document = new Document();
+  addTriangle(document, [-0.4, 0.2, -0.3, 0.4, 1.1, 0.3, 0, 0.5, 0]);
+  const png = await patternPng(64, 48, (x, y) => [90 + (x % 40), 50, 30 + (y % 20)]);
+  const color = document.createTexture('wood').setImage(png).setMimeType('image/png');
+  document.createMaterial('walnut').setBaseColorTexture(color);
+  document.getRoot().listMeshes()[0].listPrimitives()[0].setMaterial(document.getRoot().listMaterials()[0]);
+  await optimizeDocument(document, { units: 'm', up: 'y', compress: 'none', textureFormat: 'jpeg' });
+  const io = await createIO();
+  const glb = Buffer.from(await io.writeBinary(document));
+  assert.equal(glb.includes('EXT_texture_webp'), false);
+  assert.equal(glb.includes('KHR_draco_mesh_compression'), false);
+  assert.equal(glb.includes('image/jpeg'), true);
+  const bounds = getBounds(document.getRoot().getDefaultScene());
+  assert.ok(Math.abs(bounds.min[1]) < 1e-4);
+  assert.ok(Math.abs((bounds.max[1] - bounds.min[1]) - 0.9) < 1e-3);
+});

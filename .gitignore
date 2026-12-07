@@ -2,3 +2,9 @@ node_modules/
 .DS_Store
 *.log
 tmp/
+
+# Private share tool. A GitHub token in here must never be committed.
+.artesao-3d-share/
+client-share/config.json
+client-share/bin/
+share.config.json
