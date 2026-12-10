@@ -287,7 +287,7 @@ def validate(usdz_path, meta, arkit):
             continue
         digest = hashlib.sha256(packaged[matches[0]]).hexdigest()
         if digest != texture["sha256"]:
-            errors.append(f"Packaged bytes for {texture['file']} do not match the PNG written from the GLB.")
+            errors.append(f"Packaged bytes for {texture['file']} do not match the image written from the GLB.")
 
     roles = {texture["file"]: texture for texture in meta["textures"]}
     preview_count = 0

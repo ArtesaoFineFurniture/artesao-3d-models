@@ -28,20 +28,20 @@ function git(cwd, args) {
   });
 }
 
-async function patternPng() {
-  const raw = Buffer.alloc(16 * 16 * 3);
-  for (let y = 0; y < 16; y += 1) {
-    for (let x = 0; x < 16; x += 1) {
-      const offset = (y * 16 + x) * 3;
-      raw[offset] = 40 + x * 10;
-      raw[offset + 1] = 20 + y * 8;
+async function patternPng(width = 16, height = 16) {
+  const raw = Buffer.alloc(width * height * 3);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const offset = (y * width + x) * 3;
+      raw[offset] = 40 + (x % 20) * 10;
+      raw[offset + 1] = 20 + (y % 16) * 8;
       raw[offset + 2] = 15 + ((x * 3 + y) % 12) * 12;
     }
   }
-  return sharp(raw, { raw: { width: 16, height: 16, channels: 3 } }).png().toBuffer();
+  return sharp(raw, { raw: { width, height, channels: 3 } }).png().toBuffer();
 }
 
-async function texturedGlb(file, positions) {
+async function texturedGlb(file, positions, textureSize = [16, 16]) {
   const document = new Document();
   const buffer = document.createBuffer();
   const position = document.createAccessor().setType('VEC3').setArray(new Float32Array(positions)).setBuffer(buffer);
@@ -53,7 +53,7 @@ async function texturedGlb(file, positions) {
     .setAttribute('NORMAL', normal)
     .setAttribute('TEXCOORD_0', uv)
     .setIndices(indices);
-  const texture = document.createTexture('wood').setImage(await patternPng()).setMimeType('image/png');
+  const texture = document.createTexture('wood').setImage(await patternPng(textureSize[0], textureSize[1])).setMimeType('image/png');
   primitive.setMaterial(document.createMaterial('walnut').setBaseColorTexture(texture));
   const mesh = document.createMesh().addPrimitive(primitive);
   const scene = document.createScene().addChild(document.createNode().setMesh(mesh));
@@ -108,7 +108,7 @@ test('a GLB is optimized, not reconverted, then published', { timeout: 120000 },
   const calls = [];
   try {
     const input = path.join(directory, 'table.glb');
-    await texturedGlb(input, [-0.5, 0, -0.3, 0.5, 0, 0.3, 0, 1.02, 0]);
+    await texturedGlb(input, [-0.5, 0, -0.3, 0.5, 0, 0.3, 0, 1.02, 0], [1400, 24]);
     const dest = path.join(directory, 'out');
     const id = createShareId();
     const built = await buildShare({
@@ -124,7 +124,7 @@ test('a GLB is optimized, not reconverted, then published', { timeout: 120000 },
       },
     });
     assert.equal(calls.some((line) => line.includes('FBX2glTF') || line.includes('usdz_to_gltf')), false);
-    assert.equal(calls.some((line) => line.includes('optimize.mjs') && line.includes('--compress') && line.includes('none') && line.includes('jpeg')), true);
+    assert.equal(calls.some((line) => line.includes('optimize.mjs') && line.includes('--compress') && line.includes('none') && line.includes('jpeg') && line.includes('--max-texture 1024')), true);
     assert.match(built.sizeLabel, /102\.0 cm tall/);
 
     const glb = await readFile(path.join(dest, 'model.glb'));
@@ -137,11 +137,14 @@ test('a GLB is optimized, not reconverted, then published', { timeout: 120000 },
     const material = document.getRoot().listMaterials()[0];
     assert.ok(material.getBaseColorTexture(), 'the GLB kept its material');
     assert.equal(material.getBaseColorTexture().getMimeType(), 'image/jpeg');
+    const textureMeta = await sharp(Buffer.from(material.getBaseColorTexture().getImage())).metadata();
+    assert.equal(Math.max(textureMeta.width, textureMeta.height), 1024);
 
     const usdz = await readFile(path.join(dest, 'model.usdz'));
     const entries = zipEntries(usdz);
     assert.ok(entries.some((entry) => entry.name.endsWith('.usdc') || entry.name.endsWith('.usda')));
-    assert.ok(entries.some((entry) => entry.name.endsWith('.png')));
+    assert.ok(entries.some((entry) => entry.name.endsWith('.jpg')));
+    assert.equal(entries.some((entry) => entry.name.endsWith('.png')), false);
     for (const entry of entries) {
       assert.equal(entry.method, 0, entry.name);
       assert.equal(entry.start % 64, 0, entry.name);

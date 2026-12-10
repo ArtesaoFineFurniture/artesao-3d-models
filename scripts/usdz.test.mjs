@@ -31,7 +31,7 @@ function zipEntries(buffer) {
     const extraLength = buffer.readUInt16LE(offset + 28);
     const name = buffer.subarray(offset + 30, offset + 30 + nameLength).toString('utf8');
     const start = offset + 30 + nameLength + extraLength;
-    entries.push({ name, method, flags, start });
+    entries.push({ name, method, flags, start, size: compressedSize });
     assert.equal(flags & 0x8, 0, `${name} uses a data descriptor`);
     offset = start + compressedSize;
   }
@@ -136,6 +136,88 @@ test('a one-metre triangle keeps its size and texture through USDZ', async () =>
     assert.ok(Math.abs(report.boundsMin[1]) < 0.0005);
     assert.ok(Math.abs(report.boundsMax[1] - 1) < 0.0005);
     assert.equal(report.textureCount, 1);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('a client JPEG USDZ copies the GLB JPEG and bakes a reduced normal', async () => {
+  const probe = spawnSync('python3', ['-c', 'import pxr.Usd'], { encoding: 'utf8' });
+  if (probe.status !== 0) return;
+
+  const directory = await mkdtemp(path.join(tmpdir(), 'artesao-usdz-jpeg-'));
+  try {
+    const document = new Document();
+    const buffer = document.createBuffer();
+    const positions = document.createAccessor('positions')
+      .setType('VEC3')
+      .setArray(new Float32Array([-0.25, 0, -0.2, 0.25, 0, -0.2, 0, 1, 0.2]))
+      .setBuffer(buffer);
+    const normals = document.createAccessor('normals')
+      .setType('VEC3')
+      .setArray(new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]))
+      .setBuffer(buffer);
+    const uvs = document.createAccessor('uvs')
+      .setType('VEC2')
+      .setArray(new Float32Array([0, 1, 1, 1, 0.5, 0]))
+      .setBuffer(buffer);
+    const indices = document.createAccessor('indices')
+      .setType('SCALAR')
+      .setArray(new Uint16Array([0, 1, 2]))
+      .setBuffer(buffer);
+    const colorJpeg = await sharp({
+      create: { width: 8, height: 8, channels: 3, background: { r: 90, g: 52, b: 28 } },
+    }).jpeg({ quality: 82 }).toBuffer();
+    const normalJpeg = await sharp({
+      create: { width: 8, height: 8, channels: 3, background: { r: 220, g: 128, b: 255 } },
+    }).jpeg({ quality: 92, chromaSubsampling: '4:4:4' }).toBuffer();
+    const color = document.createTexture('walnut_color').setImage(colorJpeg).setMimeType('image/jpeg');
+    const normal = document.createTexture('walnut_normal').setImage(normalJpeg).setMimeType('image/jpeg');
+    const material = document.createMaterial('Walnut')
+      .setBaseColorTexture(color)
+      .setNormalTexture(normal)
+      .setNormalScale(0.1)
+      .setMetallicFactor(0)
+      .setRoughnessFactor(0.4);
+    document.createMesh('Top').addPrimitive(
+      document.createPrimitive()
+        .setMode(4)
+        .setIndices(indices)
+        .setAttribute('POSITION', positions)
+        .setAttribute('NORMAL', normals)
+        .setAttribute('TEXCOORD_0', uvs)
+        .setMaterial(material),
+    );
+    document.createScene('Scene').addChild(document.createNode('Top').setMesh(document.getRoot().listMeshes()[0]));
+
+    const glbPath = path.join(directory, 'top.glb');
+    const usdzPath = path.join(directory, 'top.usdz');
+    const io = new NodeIO();
+    await io.write(glbPath, document);
+    const before = await readFile(glbPath);
+    const report = await convertGlbToUsdz(glbPath, usdzPath, { textureFormat: 'jpeg' });
+    const after = await readFile(glbPath);
+    assert.equal(after.equals(before), true);
+    assert.equal(report.ok, true);
+    assert.equal(report.textureCount, 2);
+    const packed = await readFile(usdzPath);
+    const entries = zipEntries(packed);
+    const colorEntry = entries.find((entry) => entry.name.includes('walnut_color'));
+    const normalEntry = entries.find((entry) => entry.name.includes('walnut_normal'));
+    assert.ok(colorEntry?.name.endsWith('.jpg'));
+    assert.ok(normalEntry?.name.endsWith('.jpg'));
+    const colorBytes = packed.subarray(colorEntry.start, colorEntry.start + colorEntry.size);
+    assert.equal(colorBytes.equals(colorJpeg), true);
+
+    const baked = await sharp(packed.subarray(normalEntry.start, normalEntry.start + normalEntry.size)).raw().toBuffer();
+    const source = await sharp(normalJpeg).raw().toBuffer();
+    let bakedShift = 0;
+    let sourceShift = 0;
+    for (let index = 0; index < baked.length; index += 3) {
+      bakedShift += Math.abs(baked[index] - 128) + Math.abs(baked[index + 1] - 128);
+      sourceShift += Math.abs(source[index] - 128) + Math.abs(source[index + 1] - 128);
+    }
+    assert.ok(bakedShift < sourceShift, `baked ${bakedShift} source ${sourceShift}`);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
