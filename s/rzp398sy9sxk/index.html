@@ -97,6 +97,72 @@
       white-space: nowrap;
     }
     .room:focus-visible { outline: 2px solid var(--ivory); outline-offset: 3px; }
+    .room-note {
+      position: relative;
+      width: min(640px, 100%);
+      margin: 0 auto 22px;
+      padding: 20px 22px 18px;
+      text-align: center;
+      border: 1px solid var(--brass);
+      background: var(--stage);
+    }
+    @supports (background: color-mix(in srgb, black 50%, white)) {
+      .room-note {
+        background: color-mix(in srgb, var(--brass) 14%, var(--ink));
+      }
+    }
+    .room-note:focus { outline: none; }
+    .room-note:focus-visible { outline: 2px solid var(--ivory); outline-offset: 3px; }
+    .room-note p {
+      margin: 0;
+      color: var(--ivory);
+      font-size: 22px;
+      font-style: italic;
+      line-height: 1.35;
+    }
+    .room-copy {
+      display: inline-block;
+      margin-top: 16px;
+      border: 1px solid var(--brass);
+      background: transparent;
+      color: var(--brass);
+      min-height: 44px;
+      padding: 0 22px;
+      font: 600 16px/1 "Cormorant Garamond", Georgia, serif;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    @media (hover: hover) {
+      .room-copy:hover { background: var(--brass); color: var(--ink); }
+    }
+    .room-copy:focus-visible { outline: 2px solid var(--ivory); outline-offset: 3px; }
+    .room-copy.is-copied { background: var(--brass); color: var(--ink); }
+    .room-note .room-url {
+      margin-top: 12px;
+      font-style: normal;
+      font-size: 16px;
+      line-height: 1.4;
+      color: var(--muted);
+      word-break: break-all;
+      user-select: all;
+    }
+    .room-live {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    @media (max-width: 640px) {
+      .room-note { padding: 16px 14px 14px; }
+      .room-note p { font-size: 18px; }
+      .room-copy { width: 100%; }
+    }
     .hint {
       position: absolute;
       left: 0;
@@ -137,7 +203,15 @@
   <main>
     <h1>6 Person Gaming Table</h1>
     <p class="where">Made to order in Wetaskiwin, Alberta</p>
-    <button type="button" class="room" id="room">View in your room</button>
+    <button type="button" class="room" id="room" aria-expanded="false" aria-controls="room-note">View in your room</button>
+    <div class="room-note" id="room-note" role="status" tabindex="-1" hidden>
+      <p class="room-msg" data-for="app" hidden>To place this piece in your room, open this page in your browser. In Messenger, Facebook, or Instagram, tap the menu and choose Open in browser.</p>
+      <p class="room-msg" data-for="phone" hidden>This browser cannot place the piece in your room. Open this page in Safari on an iPhone, or in Chrome on an Android phone.</p>
+      <p class="room-msg" data-for="desktop" hidden>To place this piece in your room, open this link on your phone in Safari or Chrome.</p>
+      <button type="button" class="room-copy" id="room-copy">Copy link</button>
+      <p class="room-url" id="room-url" hidden></p>
+      <span class="room-live" id="room-status"></span>
+    </div>
     <div class="stage">
       <model-viewer
         src="model.glb"
@@ -167,10 +241,177 @@
     <p class="quote"><a href="https://artesao.ca/quote">Request a quote</a></p>
   </main>
   <script>
-    document.getElementById('room').addEventListener('click', () => {
-      const viewer = document.querySelector('model-viewer');
-      if (viewer.canActivateAR) viewer.activateAR();
+(function () {
+  function roomViewPlan(userAgent, canActivateAR, touchMac) {
+    const ua = String(userAgent || '');
+    const apple = /iPhone|iPad|iPod|Macintosh/i.test(ua);
+    const quickLookBlocked = apple && /FBAN|FB_IAB|FBIOS|Instagram|MessengerForiOS|LinkedInApp/i.test(ua);
+    const social = /FBAN|FB_IAB|FBIOS|Instagram|MessengerForiOS|LinkedInApp|TikTok|musical_ly|BytedanceWebview|Snapchat|Pinterest|MicroMessenger/i.test(ua);
+    const iosShell = /iPhone|iPad|iPod/i.test(ua) && !/Safari\/|CriOS\/|EdgiOS\/|FxiOS\/|GSA\/|DuckDuckGo\//.test(ua);
+    const inApp = social || iosShell;
+    const phone = /iPhone|iPad|iPod|Android|Mobile/i.test(ua) || !!touchMac;
+    let note = 'desktop';
+    if (inApp) note = 'app';
+    else if (phone) note = 'phone';
+    return {
+      activate: !quickLookBlocked && !!canActivateAR,
+      note,
+    };
+  }
+
+  var viewer = document.querySelector('model-viewer');
+  var button = document.getElementById('room');
+  var note = document.getElementById('room-note');
+  var copyButton = document.getElementById('room-copy');
+  var urlLine = document.getElementById('room-url');
+  var live = document.getElementById('room-status');
+  var messages = note ? note.querySelectorAll('[data-for]') : [];
+  var settled = false;
+  var waiting = false;
+  var copiedTimer = 0;
+
+  function touchMac() {
+    return navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+  }
+
+  function markSettled() { settled = true; }
+
+  function watchAr() {
+    var finish = function () { markSettled(); };
+    if (!viewer || !window.customElements || !customElements.whenDefined) {
+      finish();
+      return;
+    }
+    var fallback = setTimeout(finish, 2500);
+    customElements.whenDefined('model-viewer').then(function () {
+      var pending = Promise.resolve(false);
+      if (navigator.xr && navigator.xr.isSessionSupported) {
+        pending = navigator.xr.isSessionSupported('immersive-ar').catch(function () { return false; });
+      }
+      pending.then(function () {
+        var started = Date.now();
+        var timer = setInterval(function () {
+          if ((viewer && viewer.canActivateAR) || Date.now() - started > 1500) {
+            clearInterval(timer);
+            clearTimeout(fallback);
+            finish();
+          }
+        }, 40);
+      });
+    }).catch(function () {
+      clearTimeout(fallback);
+      finish();
     });
+  }
+
+  function showNote() {
+    var kind = roomViewPlan(navigator.userAgent, false, touchMac()).note;
+    for (var i = 0; i < messages.length; i++) {
+      messages[i].hidden = messages[i].getAttribute('data-for') !== kind;
+    }
+    note.hidden = false;
+    button.setAttribute('aria-expanded', 'true');
+    if (note.focus) {
+      try { note.focus({ preventScroll: true }); } catch (error) { note.focus(); }
+    }
+    if (note.scrollIntoView) {
+      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      note.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+    }
+  }
+
+  function copyWithCommand(text) {
+    var area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('aria-hidden', 'true');
+    area.style.position = 'fixed';
+    area.style.top = '0';
+    area.style.left = '0';
+    area.style.width = '1px';
+    area.style.height = '1px';
+    area.style.padding = '0';
+    area.style.border = 'none';
+    area.style.outline = 'none';
+    area.style.boxShadow = 'none';
+    area.style.background = 'transparent';
+    area.style.fontSize = '16px';
+    document.body.appendChild(area);
+    area.focus();
+    area.select();
+    try { area.setSelectionRange(0, area.value.length); } catch (error) {}
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (error) { ok = false; }
+    document.body.removeChild(area);
+    return ok;
+  }
+
+  function confirmCopied() {
+    copyButton.textContent = 'Copied';
+    copyButton.classList.add('is-copied');
+    live.textContent = 'Link copied';
+    try { copyButton.focus({ preventScroll: true }); } catch (error) { copyButton.focus(); }
+    clearTimeout(copiedTimer);
+    copiedTimer = setTimeout(function () {
+      copyButton.textContent = 'Copy link';
+      copyButton.classList.remove('is-copied');
+    }, 3200);
+  }
+
+  function showCopyFallback(url) {
+    urlLine.hidden = false;
+    urlLine.textContent = url;
+    live.textContent = 'Select the link below and copy it';
+  }
+
+  if (!button || !note || !copyButton || !urlLine || !live) return;
+
+  button.addEventListener('click', function () {
+    var can = !!(viewer && viewer.canActivateAR);
+    var plan = roomViewPlan(navigator.userAgent, can, touchMac());
+    if (plan.activate) {
+      viewer.activateAR();
+      return;
+    }
+    var blocked = !roomViewPlan(navigator.userAgent, true, touchMac()).activate;
+    if (!settled && !blocked) {
+      if (waiting) return;
+      waiting = true;
+      var timer = setInterval(function () {
+        var ready = !!(viewer && viewer.canActivateAR);
+        if (ready && roomViewPlan(navigator.userAgent, true, touchMac()).activate) {
+          clearInterval(timer);
+          waiting = false;
+          viewer.activateAR();
+          return;
+        }
+        if (settled) {
+          clearInterval(timer);
+          waiting = false;
+          showNote();
+        }
+      }, 40);
+      return;
+    }
+    showNote();
+  });
+
+  copyButton.addEventListener('click', function () {
+    var url = location.href;
+    if (copyWithCommand(url)) {
+      confirmCopied();
+      return;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(confirmCopied).catch(function () {
+        showCopyFallback(url);
+      });
+      return;
+    }
+    showCopyFallback(url);
+  });
+
+  watchAr();
+})();
   </script>
 </body>
 </html>
