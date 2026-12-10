@@ -13,6 +13,11 @@ import { cleanName, renderSharePage } from './page.mjs';
 
 const PRIMARY = new Set(['.fbx', '.glb', '.gltf', '.obj', '.usdz']);
 
+/** Longest texture side for a client link. 2048 photographs are what made
+ *  a phone on mobile data wait, and a phone screen does not show the extra
+ *  detail. 512 is the fallback when 1024 is still over the publish limit. */
+export const CLIENT_MAX_TEXTURE = 1024;
+
 export const USDZ_HINT = 'This USDZ could not be turned into a model for the web and Android. In Fusion, export an FBX and drop that file instead.';
 
 export function extensionOf(file) {
@@ -154,7 +159,9 @@ function optimizeArgs(script, input, output, { units, up, maxTexture, obj }) {
  * Build the private-page files for one piece.
  * A GLB or glTF is optimized in place (materials stay, mesh is not Draco).
  * Android's room viewer cannot read Draco or WebP, so the GLB is JPEG and
- * uncompressed. An incoming USDZ is copied byte for byte for iPhone.
+ * uncompressed, with textures capped at 1024. The iPhone file uses JPEG
+ * pictures instead of large PNGs. An incoming USDZ is copied byte for byte
+ * for iPhone.
  */
 export async function buildShare({
   primary,
@@ -163,7 +170,7 @@ export async function buildShare({
   units = 'auto',
   up = '',
   id,
-  maxTexture = 2048,
+  maxTexture = CLIENT_MAX_TEXTURE,
   fbx2gltf,
   run = runCommand,
   onStep = () => {},
@@ -268,7 +275,7 @@ export async function buildShare({
       onStep('Making the iPhone version');
       try {
         await ensureQuickLookAttributes(glbPath);
-        await convertGlbToUsdz(glbPath, path.join(destDir, 'model.usdz'));
+        await convertGlbToUsdz(glbPath, path.join(destDir, 'model.usdz'), { textureFormat: 'jpeg' });
         prepared = true;
         break;
       } catch (error) {

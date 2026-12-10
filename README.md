@@ -243,7 +243,7 @@ From Blender, the **Artesão** sidebar tab does the same in one click, at real s
 
 Each page is `s/<id>/` with an id that is hard to guess. The demo page does not list those pages. GitHub Pages still publishes the folder, so the link works. The original file stays on the PC. Taking a page down removes it from the site and leaves the original where it is.
 
-A GLB is optimized as it stands, including its materials, and an iPhone file is made from it. A USDZ is sent to iPhones as exported, and a GLB is made from it for Android and the browser. If a USDZ cannot be converted, export an FBX from Fusion instead.
+A GLB is optimized as it stands, including its materials, and an iPhone file is made from it. Textures are capped at 1024 pixels and stored as JPEG, in the GLB and in the iPhone file, so the link can open on a phone over mobile data. The catalog models above stay on the 2048 WebP settings. A USDZ dropped into the app is sent to iPhones as exported, and a GLB is made from it for Android and the browser. If a USDZ cannot be converted, export an FBX from Fusion instead.
 
 ## Files
 

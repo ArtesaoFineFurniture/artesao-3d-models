@@ -1,6 +1,6 @@
 # How to send a client a 3D link
 
-You drop a file in, and you get one private link. Your client can turn the piece around. On a phone, they can place it in their room.
+You drop a file in, and you get one private link. Your client can turn the piece around. On a phone, they can place it in their room. Wood photographs are kept near 1024 pixels and compressed, including the file an iPhone uses for "View in your room", so the page can open on mobile data.
 
 1. Double-click `setup-windows.bat` in this folder. If Windows asks for permission, choose Yes, and leave the window open until it says setup is finished. That puts **Artesão 3D Share** on your desktop. Then either sign in when it tells you to (`gh auth login` in PowerShell), or open the config file it names and paste a GitHub token and your email. On GitHub, open Settings, then Developer settings, then Personal access tokens, then a fine-grained token. Limit it to this furniture project, and set Contents to Read and write. The token stays on this computer. It is not uploaded with the furniture.
 

@@ -1,0 +1,19 @@
+6 Person Gaming Table, share s/rzp398sy9sxk
+
+The model.glb and model.usdz that were published before the textures were
+reduced live in this commit on main:
+
+  5ca91ad22ed873d075943508e8f5f6bced40e13e
+  7 Dec 2026, "Share 6 Person Gaming Table"
+
+model.glb    7032176 bytes
+  sha256 1835401605a15a52736ebc51897ea04bc67bb459a7266b6bded178609e621e7b
+model.usdz  18048451 bytes
+  sha256 86f255c4d96c8970884099aed71e7a5a653c9b1442c30725089677927ef145e7
+
+Restore both files from that commit:
+
+  git checkout 5ca91ad22ed873d075943508e8f5f6bced40e13e -- s/rzp398sy9sxk/model.glb s/rzp398sy9sxk/model.usdz
+
+The bytes are not copied into this folder. A second copy under s/ would be
+published to GitHub Pages beside the page clients open.

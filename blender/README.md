@@ -27,6 +27,9 @@ Take a link down from the 3D Share app (**Open 3D Share** in the same tab).
   writes the Mapping node (grain scale) into the UVs, leaves the occlusion map
   out of the iPhone file, and gives plain colours such as brass the UVs the
   iPhone file needs.
+- The app caps textures at 1024 pixels and compresses the iPhone file, so a
+  new link stays small enough for a phone. That happens in the app folder,
+  not in this add-on.
 - Shows progress in the status bar, then copies the link.
 
 ## Export for Twinmotion

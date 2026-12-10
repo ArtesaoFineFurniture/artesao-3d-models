@@ -6,8 +6,10 @@
  * ar-scale="fixed" and Quick Look both treat as real size. glTF texture
  * coordinates start at the top left; USD starts at the bottom left, so V is
  * flipped. WebP images are rewritten as PNG, because Quick Look does not
- * display WebP. Packaging and the OpenUSD checks live in pack_usdz.py
- * (pip install usd-core).
+ * display WebP. Client links pass textureFormat "jpeg": a JPEG already in
+ * the GLB is copied as-is, and a picture that was rewritten (the baked
+ * normal-strength map) is saved as JPEG too. Packaging and the OpenUSD
+ * checks live in pack_usdz.py (pip install usd-core).
  */
 import { createHash } from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
@@ -106,16 +108,23 @@ function uniqueName(raw, fallback, used) {
   return name;
 }
 
-function textureFileName(raw, used) {
+function textureFileName(raw, used, extension) {
   const base = String(raw || 'texture')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '_')
     .replace(/^_|_$/g, '') || 'texture';
-  let name = `${base}.png`;
+  let name = `${base}${extension}`;
   let index = 2;
-  while (used.has(name)) name = `${base}_${index++}.png`;
+  while (used.has(name)) name = `${base}_${index++}${extension}`;
   used.add(name);
   return name;
+}
+
+function assertUsdzTextureFormat(textureFormat) {
+  if (textureFormat !== 'png' && textureFormat !== 'jpeg') {
+    throw new Error('USDZ texture format must be png or jpeg.');
+  }
+  return textureFormat;
 }
 
 function wrapMode(info, method) {
@@ -147,7 +156,64 @@ function includeBounds(bounds, positions) {
   }
 }
 
-async function exportTexture(texture, role, colorSpace, info, textures, usedNames) {
+async function encodeUsdzImage(texture, role, textureFormat) {
+  const image = texture.getImage();
+  if (!image) throw new Error(`Texture "${texture.getName() || role}" has no image.`);
+  const source = Buffer.from(image);
+
+  if (textureFormat === 'jpeg') {
+    const meta = await sharp(source).metadata();
+    // The GLB already holds the JPEG the phone viewer uses. Copying those
+    // bytes keeps the walnut colour and the roughness map the same, and
+    // avoids packing a second, larger PNG.
+    if (
+      meta.format === 'jpeg'
+      && texture.getMimeType() === 'image/jpeg'
+      && !meta.isProgressive
+      && meta.width
+      && meta.height
+    ) {
+      return { bytes: source, width: meta.width, height: meta.height, extension: '.jpg' };
+    }
+    const decoded = await sharp(source).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    if (decoded.info.channels !== 3) {
+      throw new Error(`Texture "${texture.getName() || role}" did not decode to RGB.`);
+    }
+    const dataRole = role !== 'baseColor';
+    const jpeg = await sharp(decoded.data, {
+      raw: { width: decoded.info.width, height: decoded.info.height, channels: 3 },
+    }).jpeg({
+      quality: dataRole ? 92 : 82,
+      chromaSubsampling: dataRole ? '4:4:4' : '4:2:0',
+    }).toBuffer();
+    return {
+      bytes: jpeg,
+      width: decoded.info.width,
+      height: decoded.info.height,
+      extension: '.jpg',
+    };
+  }
+
+  const decoded = await sharp(source).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  if (decoded.info.channels !== 3) {
+    throw new Error(`Texture "${texture.getName() || role}" did not decode to RGB.`);
+  }
+  const png = await sharp(decoded.data, {
+    raw: { width: decoded.info.width, height: decoded.info.height, channels: 3 },
+  }).png({ compressionLevel: 9 }).toBuffer();
+  const roundTrip = await sharp(png).removeAlpha().raw().toBuffer();
+  if (!roundTrip.equals(decoded.data)) {
+    throw new Error(`Texture "${texture.getName() || role}" changed when it was saved as PNG.`);
+  }
+  return {
+    bytes: png,
+    width: decoded.info.width,
+    height: decoded.info.height,
+    extension: '.png',
+  };
+}
+
+async function exportTexture(texture, role, colorSpace, info, textures, usedNames, textureFormat) {
   const existing = textures.get(texture);
   if (existing) {
     if (existing.role !== role || existing.colorSpace !== colorSpace) {
@@ -161,31 +227,18 @@ async function exportTexture(texture, role, colorSpace, info, textures, usedName
     return existing;
   }
 
-  const image = texture.getImage();
-  if (!image) throw new Error(`Texture "${texture.getName() || role}" has no image.`);
-  const decoded = await sharp(Buffer.from(image)).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-  if (decoded.info.channels !== 3) {
-    throw new Error(`Texture "${texture.getName() || role}" did not decode to RGB.`);
-  }
-  const png = await sharp(decoded.data, {
-    raw: { width: decoded.info.width, height: decoded.info.height, channels: 3 },
-  }).png({ compressionLevel: 9 }).toBuffer();
-  const roundTrip = await sharp(png).removeAlpha().raw().toBuffer();
-  if (!roundTrip.equals(decoded.data)) {
-    throw new Error(`Texture "${texture.getName() || role}" changed when it was saved as PNG.`);
-  }
-
-  const fileName = textureFileName(texture.getName(), usedNames);
+  const encoded = await encodeUsdzImage(texture, role, textureFormat);
+  const fileName = textureFileName(texture.getName(), usedNames, encoded.extension);
   const record = {
     file: `textures/${fileName}`,
     role,
     colorSpace,
     wrapS: wrapMode(info, 'getWrapS'),
     wrapT: wrapMode(info, 'getWrapT'),
-    width: decoded.info.width,
-    height: decoded.info.height,
-    sha256: createHash('sha256').update(png).digest('hex'),
-    png,
+    width: encoded.width,
+    height: encoded.height,
+    sha256: createHash('sha256').update(encoded.bytes).digest('hex'),
+    bytes: encoded.bytes,
   };
   textures.set(texture, record);
   return record;
@@ -203,7 +256,7 @@ function slot(material, role, getter, infoGetter) {
   return { texture, info };
 }
 
-async function buildExtract(document, workdir) {
+async function buildExtract(document, workdir, textureFormat) {
   const root = document.getRoot();
   const scene = root.getDefaultScene() || root.listScenes()[0];
   if (!scene) throw new Error('The GLB has no scene.');
@@ -252,7 +305,7 @@ async function buildExtract(document, workdir) {
       roughnessFactor: material.getRoughnessFactor(),
       doubleSided: material.getDoubleSided(),
       baseColor: base
-        ? await exportTexture(base.texture, 'baseColor', 'sRGB', base.info, textures, usedTextureNames)
+        ? await exportTexture(base.texture, 'baseColor', 'sRGB', base.info, textures, usedTextureNames, textureFormat)
         : null,
       metallicRoughness: metallicRoughness
         ? await exportTexture(
@@ -262,10 +315,11 @@ async function buildExtract(document, workdir) {
           metallicRoughness.info,
           textures,
           usedTextureNames,
+          textureFormat,
         )
         : null,
       normal: normal
-        ? await exportTexture(normal.texture, 'normal', 'raw', normal.info, textures, usedTextureNames)
+        ? await exportTexture(normal.texture, 'normal', 'raw', normal.info, textures, usedTextureNames, textureFormat)
         : null,
     };
     materials.push(record);
@@ -356,7 +410,7 @@ async function buildExtract(document, workdir) {
 
   const textureRecords = [];
   for (const record of textures.values()) {
-    await writeFile(path.join(workdir, record.file), record.png);
+    await writeFile(path.join(workdir, record.file), record.bytes);
     textureRecords.push({
       file: record.file,
       role: record.role,
@@ -455,7 +509,8 @@ function runPython(script, args) {
   });
 }
 
-export async function convertGlbToUsdz(input, output) {
+export async function convertGlbToUsdz(input, output, options = {}) {
+  const textureFormat = assertUsdzTextureFormat(options.textureFormat ?? 'png');
   const resolvedInput = path.resolve(input);
   const resolvedOutput = path.resolve(output);
   if (!resolvedInput.toLowerCase().endsWith('.glb')) {
@@ -477,7 +532,7 @@ export async function convertGlbToUsdz(input, output) {
     bakeTextureTransforms(document);
     ensureUvs(document);
     await bakeNormalScales(document);
-    await buildExtract(document, workdir);
+    await buildExtract(document, workdir, textureFormat);
     await mkdir(path.dirname(resolvedOutput), { recursive: true });
     const packScript = fileURLToPath(new URL('./pack_usdz.py', import.meta.url));
     const python = await runPython(packScript, [workdir, resolvedOutput]);
@@ -505,14 +560,25 @@ export async function convertGlbToUsdz(input, output) {
 }
 
 async function main(args) {
-  const input = args[0];
+  const positionals = [];
+  let textureFormat = 'png';
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index];
+    if (arg === '--texture-format') {
+      textureFormat = args[index + 1] || '';
+      index += 1;
+      continue;
+    }
+    positionals.push(arg);
+  }
+  const input = positionals[0];
   if (!input) {
-    console.error('Usage: node scripts/glb-to-usdz.mjs <input.glb> <output.usdz>');
+    console.error('Usage: node scripts/glb-to-usdz.mjs <input.glb> <output.usdz> [--texture-format png|jpeg]');
     process.exitCode = 1;
     return;
   }
-  const output = args[1] || input.replace(/\.glb$/i, '.usdz');
-  await convertGlbToUsdz(input, output);
+  const output = positionals[1] || input.replace(/\.glb$/i, '.usdz');
+  await convertGlbToUsdz(input, output, { textureFormat });
 }
 
 const invokedDirectly = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
