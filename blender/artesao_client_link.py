@@ -10,7 +10,7 @@
 bl_info = {
     "name": "Artesão: Create client link",
     "author": "Artesão Fine Furniture",
-    "version": (1, 1, 0),
+    "version": (1, 2, 0),
     "blender": (4, 2, 0),
     "location": "3D Viewport > Sidebar (N) > Artesão",
     "description": "Export the piece at real size and make a private 3D / AR link for a client",
@@ -699,7 +699,7 @@ class ARTESAO_OT_create_client_link(bpy.types.Operator):
             context.window_manager.clipboard = url
             props.status = "Link copied. Paste it into your message to the client."
             if job.get("warning"):
-                props.status = job["warning"]
+                props.status = f"{props.status} {job['warning']}"
             self.report({"INFO"}, f"Link copied: {url}")
         redraw_sidebars()
         return {"FINISHED"}

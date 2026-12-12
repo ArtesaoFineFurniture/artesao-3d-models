@@ -18,6 +18,7 @@ import {
   draco,
   listTextureSlots,
   meshopt,
+  normals,
   prune,
   textureCompress,
   TextureResizeFilter,
@@ -28,6 +29,14 @@ import sharp from 'sharp';
 
 import { loadFusionObj } from './fusion-obj.mjs';
 import { bakeTextureTransforms, ensureUvs } from './quicklook-prep.mjs';
+import { countTriangles, simplifyDenseGeometry } from './simplify-geometry.mjs';
+import {
+  GIT_FILE_LIMIT,
+  PHONE_FILE_LIMIT,
+  describeSizeProblem,
+  formatBytes,
+  formatCount,
+} from './size-limit.mjs';
 
 export const UNIT_IN_METERS = {
   m: 1,
@@ -51,8 +60,7 @@ const Z_UP_TO_Y_UP = [Math.sin(-Math.PI / 4), 0, 0, Math.cos(-Math.PI / 4)];
 const COLOR_SLOTS = /^(baseColorTexture|emissiveTexture|diffuseTexture)$/;
 const DATA_SLOTS = /^(normalTexture|metallicRoughnessTexture|occlusionTexture|transmissionTexture|thicknessTexture|specularTexture|specularColorTexture|specularGlossinessTexture|sheenColorTexture|sheenRoughnessTexture|clearcoatTexture|clearcoatNormalTexture|clearcoatRoughnessTexture|iridescenceTexture|iridescenceThicknessTexture|anisotropyTexture|diffuseTransmissionTexture|diffuseTransmissionColorTexture)$/;
 
-const JSDELIVR_FILE_LIMIT = 20 * 1024 * 1024;
-const GIT_FILE_LIMIT = 95 * 1024 * 1024;
+const PLAIN_COLOR = [0.78, 0.75, 0.7, 1];
 
 let ioPromise;
 
@@ -296,6 +304,19 @@ export async function optimizeDocument(document, options = {}) {
   await document.transform(prune());
   // prune drops the UVs of a plain colour (brass, paint). The iPhone file needs one.
   ensureUvs(document);
+  const simplifyMode = options.simplify ?? 'auto';
+  let simplification = null;
+  // Client links are uncompressed: Android cannot read Draco, and an iPhone
+  // file is uncompressed too. A dense carving has to lose triangles here,
+  // or the phone file stays over 20 MB. Draco catalog files are left alone.
+  if (simplifyMode === 'on' || (simplifyMode === 'auto' && compress === 'none')) {
+    const missingNormal = document.getRoot().listMeshes().some((mesh) =>
+      mesh.listPrimitives().some((primitive) => primitive.getAttribute('POSITION') && !primitive.getAttribute('NORMAL')));
+    if (missingNormal) await document.transform(normals({ overwrite: false }));
+    simplification = await simplifyDenseGeometry(document);
+  }
+  const plainMaterial = ensurePlainMaterial(document);
+  const triangles = countTriangles(document);
   await compressMesh(document, compress);
   const after = getBounds(defaultScene(document));
   return {
@@ -307,6 +328,9 @@ export async function optimizeDocument(document, options = {}) {
     textureFormat,
     bakedTransforms: baked.changed,
     notes: baked.notes,
+    triangles,
+    plainMaterial: plainMaterial > 0,
+    simplification,
   };
 }
 
@@ -317,10 +341,24 @@ function mimeLabel(mime) {
   return mime || 'image';
 }
 
-function formatBytes(bytes) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+/** An untextured sculpt has no material. The phone viewer would otherwise
+ *  treat it as shiny white metal, and the iPhone file refuses a mesh with none. */
+function ensurePlainMaterial(document) {
+  let material = null;
+  let added = 0;
+  for (const mesh of document.getRoot().listMeshes()) {
+    for (const primitive of mesh.listPrimitives()) {
+      if (primitive.getMaterial() || !primitive.getAttribute('POSITION')) continue;
+      material ??= document.createMaterial('Carving')
+        .setBaseColorFactor(PLAIN_COLOR)
+        .setMetallicFactor(0)
+        .setRoughnessFactor(0.72)
+        .setDoubleSided(true);
+      primitive.setMaterial(material);
+      added += 1;
+    }
+  }
+  return added;
 }
 
 function formatSize(bounds) {
@@ -383,6 +421,14 @@ function printReport(input, output, inputBytes, outputBytes, report, poster) {
 
   const compression = { draco: 'Draco', meshopt: 'Meshopt', none: 'none' }[report.compress] ?? report.compress;
   console.log(`Mesh compression: ${compression}.`);
+  if (report.plainMaterial) console.log('No material was in the file. Using a matte stone color.');
+  if (report.simplification?.simplified) {
+    const before = formatCount(report.simplification.trianglesBefore);
+    const afterCount = formatCount(report.simplification.trianglesAfter);
+    console.log(`Simplified the mesh from ${before} to ${afterCount} triangles so it can open on a phone.`);
+  }
+  const textureBytes = (report.textures || []).reduce((sum, texture) => sum + (texture.after?.bytes || 0), 0);
+  console.log(`Size check: triangles ${report.triangles ?? 0}, textures ${textureBytes} bytes, longest ${longestSide(report.after).toFixed(3)} m.`);
   console.log(`Wrote ${output} (${formatBytes(outputBytes)}).`);
   if (poster) console.log(`Poster: ${poster.dest} (${formatBytes(poster.bytes)}).`);
   console.log(`Finished size: ${formatSize(report.after)}.`);
@@ -394,9 +440,15 @@ function printReport(input, output, inputBytes, outputBytes, report, poster) {
     console.log('That size looks unusual for a single piece of furniture. Export only the piece, not the room, and check --units.');
   }
   if (outputBytes > GIT_FILE_LIMIT) {
-    throw new Error(`The file is ${formatBytes(outputBytes)}. GitHub rejects files near 100 MB. Run again with --max-texture 1024.`);
+    throw new Error(describeSizeProblem({
+      bytes: outputBytes,
+      triangles: report.triangles ?? 0,
+      textureBytes,
+      longestMeters: longestSide(report.after),
+      limitBytes: GIT_FILE_LIMIT,
+    }));
   }
-  if (outputBytes > JSDELIVR_FILE_LIMIT) {
+  if (outputBytes > PHONE_FILE_LIMIT) {
     console.log(`This file is over 20 MB, so jsDelivr will not serve it. Run again with --max-texture 1024.`);
   }
 }
@@ -418,6 +470,9 @@ Options:
                                grey is the grey-brown Windsor stain. Default: warm.
   --compress draco|meshopt|none
                                Mesh compression. Default: draco.
+  --simplify auto|off          With --compress none, simplify a mesh that is
+                               too dense for a phone. Default: auto.
+                               A normal furniture mesh is left as it is.
   --texture-format webp|jpeg   Photograph format. Default: webp.
                                jpeg is for Android's room viewer, which
                                cannot read WebP. Use it with --compress none.
@@ -442,6 +497,11 @@ The script prints the finished size in centimeters. A dining chair is about
 90–110 cm tall. If that number is wrong, run the command again with --units.
 If the piece is lying on its side, run it again with --up z.
 
+An uncompressed file (--compress none, which a client link uses) that is too
+dense for a phone is simplified. Triangles are removed only far enough for
+the file to fit, and only on the meshes that are actually too heavy. The
+original file is not changed.
+
 Examples:
   node scripts/optimize.mjs ~/Downloads/Windsor.glb models/windsor/windsor.glb --poster ~/Downloads/windsor.png
   node scripts/optimize.mjs "Traditional Turned Leg Chair.obj" models/traditional-turned/traditional-turned.glb
@@ -457,6 +517,7 @@ async function main(argv) {
       wood: { type: 'string', default: 'auto' },
       stain: { type: 'string', default: 'warm' },
       compress: { type: 'string', default: 'draco' },
+      simplify: { type: 'string', default: 'auto' },
       'texture-format': { type: 'string', default: 'webp' },
       'max-texture': { type: 'string', default: '2048' },
       poster: { type: 'string' },
@@ -506,10 +567,14 @@ async function main(argv) {
     }
     document = await io.read(input);
   }
+  if (values.simplify !== 'auto' && values.simplify !== 'off') {
+    throw new Error('simplify must be auto or off.');
+  }
   const report = await optimizeDocument(document, {
     units: values.units,
     up: values.up ?? (isObj ? 'z' : 'y'),
     compress: values.compress,
+    simplify: values.simplify,
     textureFormat: values['texture-format'],
     maxTexture: values['max-texture'],
   });
