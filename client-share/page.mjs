@@ -4,6 +4,7 @@
  * or WebXR on Android (the GLB).
  */
 import { BRAND_CSS, brandLockup, LOGO_GOLD, STRIP_FONT_HREF } from './brand.mjs';
+import { qrModules, qrSvgMarkup } from './qr-svg.mjs';
 
 export function escapeHtml(value) {
   return String(value)
@@ -26,26 +27,37 @@ export function cleanName(name) {
  * Chrome, Edge, Firefox, the Google app, and DuckDuckGo) or WebXR.
  * Messenger, Facebook, and Instagram on iPhone are WKWebViews: on current
  * iOS, canActivateAR is false; on older iOS it was a false positive and
- * Quick Look still would not open. Desktops without AR also report false.
- * Android in-app browsers are left to canActivateAR, because some of them
- * really can start WebXR.
+ * Quick Look still would not open. Desktops without AR show a QR code for
+ * this page. Android in-app browsers are left to canActivateAR, because some
+ * of them really can start WebXR. When they cannot, the note offers an
+ * intent link that opens this page in Chrome.
  */
 export const ROOM_NOTES = {
-  app: 'To place this piece in your room, open this page in your browser. In Messenger, Facebook, or Instagram, tap the menu and choose Open in browser.',
+  ios: 'Tap the ••• menu and choose Open in external browser.',
+  android: 'Chrome can place this piece in your room.',
   phone: 'This browser cannot place the piece in your room. Open this page in Safari on an iPhone, or in Chrome on an Android phone.',
-  desktop: 'To place this piece in your room, open this link on your phone in Safari or Chrome.',
+  desktop: 'Scan with your phone\'s camera to view this piece in your room',
 };
+
+export function chromeIntentUrl(pageUrl) {
+  const url = new URL(pageUrl);
+  const scheme = url.protocol.replace(/:$/, '');
+  const fallback = encodeURIComponent(url.href);
+  return `intent://${url.host}${url.pathname}${url.search}#Intent;scheme=${scheme};package=com.android.chrome;S.browser_fallback_url=${fallback};end`;
+}
 
 export function roomViewPlan(userAgent, canActivateAR, touchMac) {
   const ua = String(userAgent || '');
   const apple = /iPhone|iPad|iPod|Macintosh/i.test(ua);
+  const android = /Android/i.test(ua);
   const quickLookBlocked = apple && /FBAN|FB_IAB|FBIOS|Instagram|MessengerForiOS|LinkedInApp/i.test(ua);
   const social = /FBAN|FB_IAB|FBIOS|Instagram|MessengerForiOS|LinkedInApp|TikTok|musical_ly|BytedanceWebview|Snapchat|Pinterest|MicroMessenger/i.test(ua);
   const iosShell = /iPhone|iPad|iPod/i.test(ua) && !/Safari\/|CriOS\/|EdgiOS\/|FxiOS\/|GSA\/|DuckDuckGo\//.test(ua);
   const inApp = social || iosShell;
   const phone = /iPhone|iPad|iPod|Android|Mobile/i.test(ua) || !!touchMac;
   let note = 'desktop';
-  if (inApp) note = 'app';
+  if (inApp && android) note = 'android-app';
+  else if (inApp) note = 'ios-app';
   else if (phone) note = 'phone';
   return {
     activate: !quickLookBlocked && !!canActivateAR,
@@ -57,11 +69,12 @@ export const ROOM_NOTE_CSS = `    .room-note {
       position: relative;
       width: min(640px, 100%);
       margin: 0 auto 22px;
-      padding: 20px 22px 18px;
+      padding: 22px 22px 16px;
       text-align: center;
       border: 1px solid var(--brass);
       background: var(--stage);
     }
+    .room-note.is-desktop { width: min(420px, 100%); }
     @supports (background: color-mix(in srgb, black 50%, white)) {
       .room-note {
         background: color-mix(in srgb, var(--brass) 14%, var(--ink));
@@ -76,6 +89,56 @@ export const ROOM_NOTE_CSS = `    .room-note {
       font-style: italic;
       line-height: 1.35;
     }
+    .room-msg strong {
+      font-style: normal;
+      font-weight: 600;
+      color: var(--brass);
+    }
+    .room-dots {
+      display: inline-block;
+      margin: 0 0.12em;
+      padding: 0 0.42em 0.08em;
+      border: 1px solid var(--brass);
+      border-radius: 999px;
+      color: var(--brass);
+      font-style: normal;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      line-height: 1.35;
+      vertical-align: 0.08em;
+    }
+    .room-qr[hidden],
+    .room-open[hidden] { display: none; }
+    .room-qr-frame {
+      display: inline-block;
+      line-height: 0;
+      padding: 2px;
+      background: #f6f1ea;
+    }
+    .room-qr-frame svg {
+      display: block;
+      width: min(248px, 72vw);
+      height: auto;
+    }
+    .room-qr-caption { margin: 16px auto 0; max-width: 22em; }
+    .room-open {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: min(100%, 320px);
+      margin: 16px auto 0;
+      border: 0;
+      background: var(--brass);
+      color: var(--ink);
+      min-height: 48px;
+      padding: 0 28px;
+      font: 600 18px/1 "Cormorant Garamond", Georgia, serif;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .room-open:focus-visible { outline: 2px solid var(--ivory); outline-offset: 3px; }
     .room-copy {
       display: inline-block;
       margin-top: 16px;
@@ -89,11 +152,23 @@ export const ROOM_NOTE_CSS = `    .room-note {
       text-transform: uppercase;
       cursor: pointer;
     }
+    .room-copy.is-quiet {
+      border-color: transparent;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-decoration: underline;
+      text-underline-offset: 0.28em;
+    }
     @media (hover: hover) {
       .room-copy:hover { background: var(--brass); color: var(--ink); }
+      .room-copy.is-quiet:hover { background: transparent; color: var(--ivory); }
+      .room-open:hover { background: var(--ivory); }
     }
     .room-copy:focus-visible { outline: 2px solid var(--ivory); outline-offset: 3px; }
     .room-copy.is-copied { background: var(--brass); color: var(--ink); }
+    .room-copy.is-quiet.is-copied { background: transparent; color: var(--brass); }
     .room-note .room-url {
       margin-top: 12px;
       font-style: normal;
@@ -118,14 +193,20 @@ export const ROOM_NOTE_CSS = `    .room-note {
       .room-note { padding: 16px 14px 14px; }
       .room-note p { font-size: 18px; }
       .room-copy { width: 100%; }
+      .room-copy.is-quiet { width: auto; }
+      .room-open { width: 100%; }
     }`;
 
 export function roomNoteMarkup() {
-  const line = (kind) => `      <p class="room-msg" data-for="${kind}" hidden>${escapeHtml(ROOM_NOTES[kind])}</p>`;
   return `    <div class="room-note" id="room-note" role="status" tabindex="-1" hidden>
-${line('app')}
-${line('phone')}
-${line('desktop')}
+      <div class="room-qr" id="room-qr" hidden>
+        <div class="room-qr-frame" id="room-qr-frame" role="img" aria-label="QR code for this page"></div>
+        <p class="room-qr-caption">${escapeHtml(ROOM_NOTES.desktop)}</p>
+      </div>
+      <p class="room-msg" data-for="ios-app" hidden>Tap the <span class="room-dots">•••</span> menu and choose <strong>Open in external browser</strong>.</p>
+      <p class="room-msg" data-for="android-app" hidden>${escapeHtml(ROOM_NOTES.android)}</p>
+      <p class="room-msg" data-for="phone" hidden>${escapeHtml(ROOM_NOTES.phone)}</p>
+      <a class="room-open" id="room-open" hidden>Open in Chrome</a>
       <button type="button" class="room-copy" id="room-copy">Copy link</button>
       <p class="room-url" id="room-url" hidden></p>
       <span class="room-live" id="room-status"></span>
@@ -141,12 +222,21 @@ export function roomViewClientScript() {
   return `(function () {
 ${indentScript(roomViewPlan.toString(), 2)}
 
+${indentScript(chromeIntentUrl.toString(), 2)}
+
+${indentScript(qrModules.toString(), 2)}
+
+${indentScript(qrSvgMarkup.toString(), 2)}
+
   var viewer = document.querySelector('model-viewer');
   var button = document.getElementById('room');
   var note = document.getElementById('room-note');
   var copyButton = document.getElementById('room-copy');
   var urlLine = document.getElementById('room-url');
   var live = document.getElementById('room-status');
+  var qrBlock = document.getElementById('room-qr');
+  var qrFrame = document.getElementById('room-qr-frame');
+  var openLink = document.getElementById('room-open');
   var messages = note ? note.querySelectorAll('[data-for]') : [];
   var settled = false;
   var waiting = false;
@@ -188,8 +278,20 @@ ${indentScript(roomViewPlan.toString(), 2)}
 
   function showNote() {
     var kind = roomViewPlan(navigator.userAgent, false, touchMac()).note;
+    var url = location.href;
+    var desktop = kind === 'desktop';
+    var androidApp = kind === 'android-app';
     for (var i = 0; i < messages.length; i++) {
       messages[i].hidden = messages[i].getAttribute('data-for') !== kind;
+    }
+    qrBlock.hidden = !desktop;
+    openLink.hidden = !androidApp;
+    if (androidApp) openLink.href = chromeIntentUrl(url);
+    copyButton.classList.toggle('is-quiet', kind !== 'phone');
+    note.classList.toggle('is-desktop', desktop);
+    if (desktop) {
+      try { qrFrame.innerHTML = qrSvgMarkup(url); }
+      catch (error) { showCopyFallback(url); }
     }
     note.hidden = false;
     button.setAttribute('aria-expanded', 'true');
@@ -245,7 +347,7 @@ ${indentScript(roomViewPlan.toString(), 2)}
     live.textContent = 'Select the link below and copy it';
   }
 
-  if (!button || !note || !copyButton || !urlLine || !live) return;
+  if (!button || !note || !copyButton || !urlLine || !live || !qrBlock || !qrFrame || !openLink) return;
 
   button.addEventListener('click', function () {
     var can = !!(viewer && viewer.canActivateAR);
