@@ -8,7 +8,7 @@ You drop a file in, and you get one private link. Your client can turn the piece
 
 3. Drop in the piece. FBX, GLB, glTF, USDZ, and OBJ all work. A glTF needs its pictures too, so drop the whole folder. Type a name if you want one, such as "Walnut dining table for the Smith family", and press **Create link**.
 
-4. Wait until the link shows up. It is already copied, so you can paste it into an email or a text. The QR code is there if your client would rather scan it with their phone.
+4. Wait until the link shows up. It is already copied, so you can paste it into an email or a text. The QR code is there if your client would rather scan it with their phone. A dense carving is simplified automatically so the phone can open it. The file you dropped is not changed.
 
 5. To take a link down, press **Take down** next to that piece. The page comes off the website. Your original file stays on this computer.
 
