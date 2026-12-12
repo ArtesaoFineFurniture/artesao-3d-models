@@ -9,6 +9,13 @@ import { normals } from '@gltf-transform/functions';
 import { convertGlbToUsdz, resolvePython } from '../scripts/glb-to-usdz.mjs';
 import { createIO } from '../scripts/optimize.mjs';
 import { bakeTextureTransforms, ensureUvs } from '../scripts/quicklook-prep.mjs';
+import {
+  GIT_FILE_LIMIT,
+  PHONE_FILE_LIMIT,
+  describeSizeProblem,
+  parseSizeCheck,
+  parseStatedBytes,
+} from '../scripts/size-limit.mjs';
 import { cleanName, renderSharePage } from './page.mjs';
 
 const PRIMARY = new Set(['.fbx', '.glb', '.gltf', '.obj', '.usdz']);
@@ -81,14 +88,47 @@ async function ensureQuickLookAttributes(glbPath) {
 }
 
 export function parseOptimizeStdout(stdout) {
-  const match = String(stdout || '').match(/Finished size: (.+)\./);
-  const unusual = String(stdout || '').includes('That size looks unusual');
+  const text = String(stdout || '');
+  const match = text.match(/Finished size: (.+)\./);
+  const unusual = text.includes('That size looks unusual');
+  const simplified = text.match(/Simplified the mesh from ([\d,]+) to ([\d,]+) triangles/);
+  const warnings = [];
+  if (unusual) {
+    warnings.push('That size looks unusual for one piece. If it is wrong, take the link down and try again, choosing centimeters or millimeters.');
+  }
+  if (simplified) {
+    warnings.push(`Fine detail was reduced from ${simplified[1]} to ${simplified[2]} triangles so the file can open on a phone.`);
+  }
   return {
     sizeLabel: match ? match[1] : '',
-    warning: unusual
-      ? 'That size looks unusual for one piece. If it is wrong, take the link down and try again, choosing centimeters or millimeters.'
-      : '',
+    warning: warnings.join(' '),
   };
+}
+
+/**
+ * The old wording blamed "the room" for every file that was still too big.
+ * A dense carving has no room in it. Name the cause the log actually shows.
+ */
+export function shareFailureMessage(detail, stdout = '') {
+  const text = `${detail || ''}\n${stdout || ''}`;
+  const ownMessage = String(detail || '').trim();
+  if (/^The file is/.test(ownMessage) && /triangles|pictures|whole room/.test(ownMessage)) {
+    return ownMessage;
+  }
+  const sizeProblem = /20 MB|100 MB|too large|jsDelivr|GitHub/i.test(text);
+  if (!sizeProblem) {
+    return 'The model could not be prepared. Export the piece on its own and try again.';
+  }
+  const stats = parseSizeCheck(stdout);
+  const bytes = parseStatedBytes(detail);
+  const limitBytes = /100 MB|GitHub/i.test(String(detail || '')) ? GIT_FILE_LIMIT : PHONE_FILE_LIMIT;
+  return describeSizeProblem({
+    bytes,
+    triangles: stats.triangles,
+    textureBytes: stats.textureBytes,
+    longestMeters: stats.longestMeters,
+    limitBytes,
+  });
 }
 
 export function runCommand(command, args, { cwd } = {}) {
@@ -248,6 +288,7 @@ export async function buildShare({
     const glbPath = path.join(destDir, 'model.glb');
     const sizes = [maxTexture, 1024, 512].filter((size, index, all) => size <= maxTexture && all.indexOf(size) === index);
     let optimizeStdout = '';
+    let failureStdout = '';
     let prepared = false;
     let lastDetail = '';
 
@@ -263,6 +304,7 @@ export async function buildShare({
         log.push(result.stdout, result.stderr);
       } catch (error) {
         lastDetail = error.message;
+        failureStdout = error.stdout || failureStdout;
         log.push(error.stdout || '', error.stderr || '', error.message);
         continue;
       }
@@ -290,9 +332,7 @@ export async function buildShare({
       log.push(lastDetail);
       const error = new Error(ext === '.usdz'
         ? USDZ_HINT
-        : /20 MB|too large|100 MB/i.test(lastDetail)
-          ? 'The file is still too large for a phone. Export the piece on its own, without the room.'
-          : 'The model could not be prepared. Export the piece on its own and try again.');
+        : shareFailureMessage(lastDetail, failureStdout || optimizeStdout));
       error.detail = lastDetail;
       error.log = log.filter(Boolean).join('\n');
       throw error;

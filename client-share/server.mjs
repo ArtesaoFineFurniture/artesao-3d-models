@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { buildShare, choosePrimary, runCommand, safeRelative } from './convert.mjs';
+import { RECEIVE_LIMIT, describeReceiveLimit } from '../scripts/size-limit.mjs';
 import {
   configFilePath,
   createShareId,
@@ -24,8 +25,11 @@ import { qrSvg } from './qr.mjs';
 
 const repoRoot = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const uiPath = fileURLToPath(new URL('./ui.html', import.meta.url));
-const MAX_UPLOAD = 200 * 1024 * 1024;
 const PORT = 47321;
+
+function tooLarge(bytes) {
+  return Object.assign(new Error(describeReceiveLimit(bytes)), { status: 413 });
+}
 
 function sendJson(res, status, body) {
   const payload = JSON.stringify(body);
@@ -74,18 +78,14 @@ export function parseMultipart(body, boundary) {
   return { fields, files };
 }
 
-async function readBody(req) {
+async function readBody(req, maxUpload) {
   const declared = Number(req.headers['content-length'] || 0);
-  if (declared > MAX_UPLOAD) {
-    throw Object.assign(new Error('This file is too large to send. Export the piece on its own, without the room.'), { status: 413 });
-  }
+  if (declared > maxUpload) throw tooLarge(declared);
   const chunks = [];
   let total = 0;
   for await (const chunk of req) {
     total += chunk.length;
-    if (total > MAX_UPLOAD) {
-      throw Object.assign(new Error('This file is too large to send. Export the piece on its own, without the room.'), { status: 413 });
-    }
+    if (total > maxUpload) throw tooLarge(total);
     chunks.push(chunk);
   }
   return Buffer.concat(chunks);
@@ -163,7 +163,7 @@ async function collectPath(target, base, found, state) {
   }
   state.count += 1;
   state.bytes += info.size;
-  if (state.count > 200 || state.bytes > MAX_UPLOAD) {
+  if (state.count > 200 || state.bytes > state.limit) {
     throw new Error('That folder is too large. Drop the piece and its pictures, not the whole project.');
   }
   found.push({ abs: target, relative: safeRelative(path.relative(base, target)) });
@@ -203,6 +203,7 @@ export async function startServer({
   home = homeDir(),
   configPath = configFilePath(),
   pendingFile = null,
+  maxUpload = RECEIVE_LIMIT,
 } = {}) {
   let pending = pendingFile ? path.resolve(pendingFile) : null;
   let active = false;
@@ -368,7 +369,7 @@ export async function startServer({
         return;
       }
       if (req.method === 'POST' && url.pathname === '/api/open-file') {
-        const body = JSON.parse((await readBody(req)).toString('utf8') || '{}');
+        const body = JSON.parse((await readBody(req, maxUpload)).toString('utf8') || '{}');
         if (!body.path) throw new Error('Drop a file onto the shortcut.');
         pending = path.resolve(String(body.path));
         await stat(pending);
@@ -418,11 +419,11 @@ export async function startServer({
         let fields = {};
         let stored = [];
         if (type.includes('application/json')) {
-          fields = JSON.parse((await readBody(req)).toString('utf8') || '{}');
+          fields = JSON.parse((await readBody(req, maxUpload)).toString('utf8') || '{}');
         } else {
           const boundary = /boundary=(?:"([^"]+)"|([^;]+))/i.exec(type);
           if (!boundary) throw new Error('The upload could not be read. Try dropping the file again.');
-          const parsed = parseMultipart(await readBody(req), boundary[1] || boundary[2]);
+          const parsed = parseMultipart(await readBody(req, maxUpload), boundary[1] || boundary[2]);
           fields = parsed.fields;
           stored = parsed.files.map((file) => ({ name: file.name, relative: file.name, data: file.data }));
         }
@@ -434,12 +435,14 @@ export async function startServer({
           } else if (typeof fields.path === 'string' && fields.path) {
             // The Blender button sends the path of the file it just exported.
             const file = path.resolve(fields.path);
-            if ((await stat(file)).isDirectory()) throw new Error('Send one exported file, not a folder.');
+            const info = await stat(file);
+            if (info.isDirectory()) throw new Error('Send one exported file, not a folder.');
+            if (info.size > maxUpload) throw tooLarge(info.size);
             primary = await materialize([{ abs: file, relative: safeRelative(path.basename(file)) }], uploadDir);
           } else if (fields.usePending && pending) {
             const found = [];
             const base = (await stat(pending)).isDirectory() ? pending : path.dirname(pending);
-            await collectPath(pending, base, found, { count: 0, bytes: 0 });
+            await collectPath(pending, base, found, { count: 0, bytes: 0, limit: maxUpload });
             primary = await materialize(found, uploadDir);
             pending = null;
           } else {
