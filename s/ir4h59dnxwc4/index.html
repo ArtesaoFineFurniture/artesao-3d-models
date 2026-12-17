@@ -1,0 +1,908 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="googlebot" content="noindex, nofollow">
+  <title>8 Person Gaming Table · Artesão</title>
+  <link rel="ar" href="model.usdz">
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.3.1/model-viewer.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500&text=FINEURTCSOMWDKG%26%20&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ivory: #f3ead9;
+      --muted: #cbbfaa;
+      --brass: #e0a928;
+      --ink: #16110e;
+      --stage: #241c17;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      background: var(--ink);
+      color: var(--ivory);
+      font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+      font-weight: 500;
+    }
+    header {
+      padding: 30px 0 0;
+      --brand-width: clamp(158px, 44vw, 236px);
+      --brand-gap: 20px;
+    }
+
+    .brand { text-align: center; }
+    .brand-name { margin: 0; font-size: inherit; line-height: 0; }
+    .brand-mark { display: inline-block; width: var(--brand-width, 220px); color: #e0a928; }
+    .brand-mark svg { display: block; width: 100%; height: auto; }
+    .brand-strip {
+      margin: var(--brand-gap, 18px) 0 0;
+      padding: 9px 12px 9px calc(12px + 0.32em);
+      background: #e0a928;
+      color: #24190e;
+      font: 500 10px/1.85 Montserrat, "Helvetica Neue", Arial, sans-serif;
+      letter-spacing: 0.32em;
+      text-transform: uppercase;
+    }
+    .brand-strip span { display: block; }
+    main {
+      width: min(1100px, 100%);
+      margin: 0 auto;
+      padding: 28px 6vw 64px;
+    }
+    h1 {
+      margin: 8px 0 0;
+      font-size: clamp(40px, 6vw, 68px);
+      font-weight: 500;
+      line-height: 0.98;
+      letter-spacing: -0.02em;
+    }
+    .where {
+      margin: 12px 0 22px;
+      color: var(--muted);
+      font-style: italic;
+      font-size: 22px;
+    }
+    .stage {
+      position: relative;
+      background: radial-gradient(ellipse at 50% 38%, #4a3b32 0%, var(--stage) 70%);
+      min-height: 320px;
+    }
+    model-viewer {
+      width: 100%;
+      height: min(78vh, 820px);
+      min-height: 420px;
+      background: transparent;
+      --poster-color: transparent;
+      --progress-bar-color: var(--brass);
+      --progress-bar-height: 2px;
+      /* Our own button calls activateAR(). Hide the built-in one. */
+      --ar-button-display: none;
+    }
+    .room {
+      display: block;
+      margin: 0 auto 18px;
+      border: 0;
+      background: var(--brass);
+      color: var(--ink);
+      min-height: 48px;
+      padding: 0 28px;
+      font: 600 18px/1 "Cormorant Garamond", Georgia, serif;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .room:focus-visible { outline: 2px solid var(--ivory); outline-offset: 3px; }
+    .room-note {
+      position: relative;
+      width: min(640px, 100%);
+      margin: 0 auto 22px;
+      padding: 22px 22px 16px;
+      text-align: center;
+      border: 1px solid var(--brass);
+      background: var(--stage);
+    }
+    .room-note.is-desktop { width: min(420px, 100%); }
+    @supports (background: color-mix(in srgb, black 50%, white)) {
+      .room-note {
+        background: color-mix(in srgb, var(--brass) 14%, var(--ink));
+      }
+    }
+    .room-note:focus { outline: none; }
+    .room-note:focus-visible { outline: 2px solid var(--ivory); outline-offset: 3px; }
+    .room-note p {
+      margin: 0;
+      color: var(--ivory);
+      font-size: 22px;
+      font-style: italic;
+      line-height: 1.35;
+    }
+    .room-msg strong {
+      font-style: normal;
+      font-weight: 600;
+      color: var(--brass);
+    }
+    .room-dots {
+      display: inline-block;
+      margin: 0 0.12em;
+      padding: 0 0.42em 0.08em;
+      border: 1px solid var(--brass);
+      border-radius: 999px;
+      color: var(--brass);
+      font-style: normal;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      line-height: 1.35;
+      vertical-align: 0.08em;
+    }
+    .room-qr[hidden],
+    .room-open[hidden] { display: none; }
+    .room-qr-frame {
+      display: inline-block;
+      line-height: 0;
+      padding: 2px;
+      background: #f6f1ea;
+    }
+    .room-qr-frame svg {
+      display: block;
+      width: min(248px, 72vw);
+      height: auto;
+    }
+    .room-qr-caption { margin: 16px auto 0; max-width: 22em; }
+    .room-open {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: min(100%, 320px);
+      margin: 16px auto 0;
+      border: 0;
+      background: var(--brass);
+      color: var(--ink);
+      min-height: 48px;
+      padding: 0 28px;
+      font: 600 18px/1 "Cormorant Garamond", Georgia, serif;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .room-open:focus-visible { outline: 2px solid var(--ivory); outline-offset: 3px; }
+    .room-copy {
+      display: inline-block;
+      margin-top: 16px;
+      border: 1px solid var(--brass);
+      background: transparent;
+      color: var(--brass);
+      min-height: 44px;
+      padding: 0 22px;
+      font: 600 16px/1 "Cormorant Garamond", Georgia, serif;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .room-copy.is-quiet {
+      border-color: transparent;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-decoration: underline;
+      text-underline-offset: 0.28em;
+    }
+    @media (hover: hover) {
+      .room-copy:hover { background: var(--brass); color: var(--ink); }
+      .room-copy.is-quiet:hover { background: transparent; color: var(--ivory); }
+      .room-open:hover { background: var(--ivory); }
+    }
+    .room-copy:focus-visible { outline: 2px solid var(--ivory); outline-offset: 3px; }
+    .room-copy.is-copied { background: var(--brass); color: var(--ink); }
+    .room-copy.is-quiet.is-copied { background: transparent; color: var(--brass); }
+    .room-note .room-url {
+      margin-top: 12px;
+      font-style: normal;
+      font-size: 16px;
+      line-height: 1.4;
+      color: var(--muted);
+      word-break: break-all;
+      user-select: all;
+    }
+    .room-live {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    @media (max-width: 640px) {
+      .room-note { padding: 16px 14px 14px; }
+      .room-note p { font-size: 18px; }
+      .room-copy { width: 100%; }
+      .room-copy.is-quiet { width: auto; }
+      .room-open { width: 100%; }
+    }
+    .hint {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 16px;
+      margin: 0;
+      text-align: center;
+      pointer-events: none;
+      color: var(--muted);
+      font-size: 13px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+    .quote { margin: 28px 0 0; }
+    .quote a {
+      color: var(--brass);
+      font-size: 26px;
+      letter-spacing: 0.04em;
+      text-decoration: none;
+      border-bottom: 1px solid var(--brass);
+    }
+    .quote a:hover, .quote a:focus-visible { color: var(--ivory); border-color: var(--ivory); }
+    @media (max-width: 640px) {
+      model-viewer { min-height: 68vh; height: 68vh; }
+      .room { width: 100%; }
+      .where { font-size: 18px; }
+      .hint { letter-spacing: 0.08em; font-size: 11px; padding: 0 12px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-name"><span class="brand-mark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="102 145 2343 813" role="img" aria-label="Artesão" focusable="false"><g transform="translate(0 1080) scale(.1 -.1)" fill="currentColor"><path d="M12791 9261 c-23 -32 -93 -192 -146 -334 -56 -151 -79 -160 -223 -94 -233 107 -300 136 -335 142 -43 8 -67 -6 -67 -40 0 -20 117 -285 176 -396 54 -104 32 -137 -131 -197 -231 -85 -345 -142 -345 -173 0 -27 55 -63 145 -95 55 -19 143 -50 195 -69 155 -55 179 -103 120 -234 -49 -109 -142 -335 -147 -358 -7 -28 36 -58 69 -47 13 4 76 36 142 71 211 114 318 146 355 107 21 -21 90 -180 116 -264 9 -30 35 -93 58 -140 71 -145 90 -129 196 172 99 280 114 293 248 222 37 -20 97 -48 133 -61 36 -14 102 -43 148 -65 149 -73 176 -40 103 125 -27 61 -59 137 -71 167 -12 30 -36 78 -53 105 -54 88 -37 153 46 176 21 5 85 28 140 51 56 22 135 53 176 68 149 58 153 107 11 159 -30 11 -92 34 -138 50 -45 17 -106 41 -135 54 -29 13 -66 29 -83 36 -29 11 -54 46 -54 73 0 6 35 88 79 182 120 262 141 329 105 343 -22 8 -162 -47 -327 -128 -206 -102 -226 -101 -267 8 -11 30 -29 71 -39 91 -10 20 -33 76 -50 125 -70 199 -103 235 -150 168z M18538 6561 c-79 -11 -217 -79 -281 -139 -28 -26 -73 -65 -98 -85 -159 -128 -386 -741 -313 -845 30 -44 57 -30 177 91 196 198 338 242 573 177 82 -23 273 -124 390 -207 70 -49 236 -130 334 -164 57 -19 88 -22 245 -23 203 -1 256 15 408 127 95 70 238 249 307 385 44 87 130 414 130 494 0 97 -56 105 -139 21 -108 -109 -250 -214 -317 -233 -52 -15 -302 1 -354 23 -54 23 -173 92 -309 179 -264 170 -506 233 -753 199z M3135 5971 c-47 -20 -122 -185 -260 -566 -65 -181 -91 -248 -150 -391 -30 -72 -75 -189 -99 -260 -48 -139 -78 -217 -150 -389 -26 -60 -51 -127 -57 -150 -6 -22 -28 -80 -49 -130 -21 -49 -43 -110 -50 -135 -6 -25 -25 -68 -40 -95 -32 -57 -79 -179 -115 -300 -13 -44 -54 -147 -91 -230 -37 -82 -91 -217 -120 -300 -51 -146 -197 -515 -254 -645 -16 -36 -32 -78 -36 -95 -13 -53 -90 -229 -122 -279 -18 -28 -32 -53 -32 -58 0 -4 -25 -49 -56 -99 -79 -131 -187 -246 -275 -295 -76 -41 -100 -72 -92 -117 11 -59 35 -65 220 -59 93 3 200 5 238 4 708 -10 827 -7 851 21 50 58 14 111 -82 122 -137 14 -294 72 -355 131 -113 108 -139 365 -65 644 48 184 115 407 131 440 7 14 29 72 50 130 44 124 78 191 106 208 31 20 597 31 1156 23 100 -1 132 -22 159 -104 9 -29 26 -70 37 -92 11 -22 37 -94 58 -160 20 -66 58 -176 83 -245 24 -69 61 -169 80 -222 19 -53 42 -110 50 -127 26 -49 94 -262 106 -330 33 -185 -44 -260 -300 -293 -122 -16 -161 -61 -106 -125 24 -27 24 -27 387 -25 699 5 818 5 1322 0 571 -6 557 -7 557 66 0 47 -20 67 -120 126 -139 80 -209 190 -331 520 -28 74 -75 196 -106 270 -31 74 -73 178 -93 232 -21 53 -41 101 -45 108 -4 6 -22 53 -40 103 -130 368 -211 582 -271 717 -19 42 -34 81 -34 88 0 7 -14 43 -31 80 -17 37 -62 150 -101 252 -38 102 -77 198 -85 214 -9 17 -26 59 -39 95 -33 97 -107 292 -152 406 -149 376 -232 594 -232 605 0 7 -18 53 -41 103 -22 50 -51 118 -64 151 -71 187 -109 288 -127 341 -22 62 -40 90 -71 107 -23 12 -625 21 -652 9z m-257 -1312 c53 -102 102 -217 133 -309 15 -47 55 -161 89 -255 34 -93 79 -222 101 -285 73 -219 97 -285 133 -368 43 -100 46 -143 11 -170 -38 -30 -1041 -28 -1075 3 -16 14 -20 28 -17 50 4 31 12 51 98 257 27 64 49 119 49 122 0 16 94 267 117 310 14 28 49 119 79 203 29 84 63 171 75 194 11 23 36 85 55 137 40 110 49 129 77 160 29 31 37 25 75 -49z M10253 5710 c-249 -101 -508 -161 -817 -189 -147 -14 -135 15 -145 -363 -9 -337 -13 -362 -61 -384 -14 -7 -105 -16 -202 -21 -200 -11 -218 -17 -218 -79 0 -54 22 -61 217 -68 189 -7 213 -12 240 -53 17 -26 18 -95 23 -1298 7 -1591 -3 -1522 244 -1763 131 -128 156 -141 376 -198 157 -41 502 -25 664 31 190 66 388 216 485 370 75 118 -10 213 -115 128 -99 -79 -150 -101 -264 -110 -106 -8 -171 52 -186 170 -11 89 -6 2507 5 2595 16 122 18 123 319 128 266 4 285 8 290 65 6 66 -3 69 -284 78 -162 5 -258 12 -275 20 -54 26 -54 25 -56 446 -2 600 2 592 -240 495z M15700 4849 c-25 -3 -85 -11 -135 -18 -292 -38 -649 -234 -805 -441 -206 -275 -203 -763 8 -1055 141 -195 487 -555 722 -751 242 -203 416 -430 456 -599 75 -316 -71 -525 -366 -525 -367 1 -666 366 -784 957 -36 178 -74 236 -135 203 -55 -29 -58 -56 -68 -575 -14 -658 -10 -696 69 -703 37 -3 57 14 131 118 71 98 186 94 401 -13 72 -36 194 -87 271 -114 l140 -48 310 0 c310 0 310 0 435 38 317 97 596 276 705 451 119 192 164 330 165 503 1 291 -106 543 -330 774 -30 31 -76 78 -101 105 -53 58 -174 161 -279 240 -41 31 -114 92 -162 135 -48 43 -122 103 -165 133 -212 150 -410 399 -434 548 -31 188 41 335 205 418 70 35 70 35 203 33 151 -2 179 -11 285 -86 172 -123 335 -364 369 -547 6 -36 22 -91 35 -122 13 -32 28 -86 33 -122 14 -96 36 -126 95 -126 66 0 77 88 81 635 1 149 5 313 9 365 7 88 6 97 -14 123 -39 49 -118 30 -157 -40 -54 -97 -105 -110 -233 -63 -47 17 -126 42 -177 55 -51 13 -109 33 -130 43 -90 46 -505 91 -653 71z M19042 4850 c-57 -5 -126 -13 -153 -19 -28 -6 -74 -11 -104 -11 -331 0 -736 -168 -914 -379 -112 -132 -145 -217 -149 -381 -5 -160 6 -223 53 -318 156 -310 608 -388 903 -155 139 110 184 189 204 360 28 240 -54 427 -249 571 -123 90 -97 131 104 167 241 43 402 -54 479 -288 37 -112 37 -112 45 -384 10 -349 2 -464 -34 -526 -72 -122 -215 -229 -372 -277 -38 -12 -163 -53 -276 -91 -114 -38 -212 -69 -220 -69 -7 0 -56 -20 -108 -44 -53 -24 -144 -65 -204 -92 -149 -68 -269 -167 -388 -321 -215 -277 -153 -802 125 -1059 180 -166 371 -220 726 -204 192 9 218 14 345 70 63 28 252 170 325 244 75 77 88 75 140 -29 35 -71 132 -163 215 -207 124 -64 151 -69 455 -75 287 -5 383 5 494 51 18 8 52 17 75 21 71 12 221 131 221 175 0 60 -64 79 -139 41 -49 -26 -102 -27 -131 -3 -55 44 -59 131 -60 1275 0 1235 -3 1274 -100 1468 -108 213 -376 396 -644 440 -65 11 -123 22 -128 25 -10 6 -197 22 -343 28 -49 3 -137 1 -193 -4z m205 -1707 c4 -16 8 -286 8 -602 l0 -573 -43 -39 c-142 -126 -363 -70 -447 113 -60 132 -67 361 -14 507 11 31 30 83 41 116 39 112 135 237 335 438 75 75 107 86 120 40z M22600 4850 c-74 -4 -166 -13 -205 -19 -38 -7 -110 -20 -160 -28 -49 -9 -112 -25 -140 -36 -27 -11 -82 -28 -122 -38 -255 -65 -585 -345 -719 -611 -48 -96 -120 -312 -143 -431 -11 -56 -27 -131 -35 -167 -69 -289 -11 -1094 97 -1345 217 -503 496 -732 1037 -849 246 -53 274 -56 489 -50 493 13 805 84 1026 231 50 33 113 72 140 86 69 35 237 234 295 347 12 25 31 57 42 72 38 55 105 246 137 393 55 251 56 259 55 640 0 616 -58 864 -275 1191 -161 241 -386 414 -638 490 -47 15 -117 37 -156 50 -38 12 -95 25 -125 29 -30 3 -89 10 -130 16 -241 32 -302 39 -318 37 -9 -1 -78 -4 -152 -8z m221 -198 c85 -55 171 -195 208 -340 12 -44 29 -100 40 -124 30 -71 59 -267 91 -619 5 -63 10 -293 10 -510 0 -707 -56 -1097 -200 -1405 -90 -193 -208 -266 -329 -204 -92 47 -203 234 -240 405 -11 50 -27 110 -36 135 -25 68 -65 437 -76 690 -5 124 -12 254 -16 290 -7 75 12 489 32 695 8 77 16 172 20 210 8 89 33 238 45 270 5 14 18 70 29 125 60 296 264 482 422 382z M7977 4824 c-120 -24 -241 -72 -301 -118 -17 -13 -46 -31 -65 -40 -18 -10 -62 -44 -97 -77 -97 -91 -114 -82 -114 57 0 154 -24 172 -216 154 -70 -6 -131 -13 -134 -15 -7 -4 -176 -17 -455 -35 -121 -8 -409 -11 -679 -7 -29 1 -43 -5 -57 -22 -44 -54 -6 -107 99 -142 77 -26 143 -81 177 -149 49 -99 50 -117 50 -1405 0 -1200 0 -1200 -23 -1285 -35 -129 -82 -176 -200 -201 -117 -24 -157 -82 -97 -139 24 -23 27 -23 237 -21 478 4 1357 2 1565 -3 250 -6 253 -5 253 71 0 55 -15 64 -160 88 -218 36 -319 130 -350 329 -5 35 -10 520 -11 1146 l-2 1085 32 85 c52 138 127 241 221 306 156 106 178 57 55 -125 -131 -195 -110 -487 48 -672 63 -74 105 -97 237 -130 203 -51 268 -52 388 -5 48 19 102 37 121 41 20 4 63 33 110 75 223 196 280 608 126 910 -29 57 -142 173 -194 200 -136 69 -358 86 -564 44z M12750 4844 c-14 -2 -63 -9 -110 -15 -186 -23 -422 -85 -495 -130 -17 -10 -64 -34 -105 -55 -284 -140 -540 -443 -658 -780 -99 -281 -122 -436 -123 -842 -1 -383 47 -695 133 -866 17 -33 37 -78 45 -100 27 -80 136 -251 227 -360 190 -228 568 -392 955 -414 443 -25 654 26 913 220 184 138 277 236 400 422 246 371 204 660 -52 365 -185 -213 -603 -339 -840 -254 -294 105 -472 379 -525 806 -22 184 -23 441 -1 475 36 54 23 53 813 52 780 0 784 0 823 49 36 46 13 412 -35 574 -14 45 -25 89 -25 97 0 25 -90 215 -120 252 -15 20 -36 54 -48 76 -59 116 -371 341 -522 377 -153 37 -550 68 -650 51z m231 -217 c37 -25 113 -141 129 -197 62 -219 95 -485 95 -784 0 -122 16 -116 -355 -118 -329 -2 -344 0 -357 49 -17 72 52 581 102 738 82 263 254 401 386 312z"/></g></svg></span></div>
+      <p class="brand-strip"><span>Fine Furniture</span> <span>&amp; Custom Woodworking</span></p>
+    </div>
+  </header>
+  <main>
+    <h1>8 Person Gaming Table</h1>
+    <p class="where">Made to order in Wetaskiwin, Alberta</p>
+    <button type="button" class="room" id="room" aria-expanded="false" aria-controls="room-note">View in your room</button>
+    <div class="room-note" id="room-note" role="status" tabindex="-1" hidden>
+      <div class="room-qr" id="room-qr" hidden>
+        <div class="room-qr-frame" id="room-qr-frame" role="img" aria-label="QR code for this page"></div>
+        <p class="room-qr-caption">Scan with your phone&#39;s camera to view this piece in your room</p>
+      </div>
+      <p class="room-msg" data-for="ios-app" hidden>Tap the <span class="room-dots">•••</span> menu and choose <strong>Open in external browser</strong>.</p>
+      <p class="room-msg" data-for="android-app" hidden>Chrome can place this piece in your room.</p>
+      <p class="room-msg" data-for="phone" hidden>This browser cannot place the piece in your room. Open this page in Safari on an iPhone, or in Chrome on an Android phone.</p>
+      <a class="room-open" id="room-open" hidden>Open in Chrome</a>
+      <button type="button" class="room-copy" id="room-copy">Copy link</button>
+      <p class="room-url" id="room-url" hidden></p>
+      <span class="room-live" id="room-status"></span>
+    </div>
+    <div class="stage">
+      <model-viewer
+        src="model.glb"
+        ios-src="model.usdz"
+        alt="3D model of 8 Person Gaming Table"
+        camera-controls
+        touch-action="pan-y"
+        interaction-prompt="auto"
+        camera-orbit="35deg 75deg auto"
+        min-camera-orbit="auto 15deg auto"
+        max-camera-orbit="auto 95deg auto"
+        field-of-view="30deg"
+        environment-image="neutral"
+        exposure="1.15"
+        shadow-intensity="1.1"
+        shadow-softness="0.9"
+        tone-mapping="neutral"
+        ar
+        ar-modes="webxr quick-look"
+        ar-scale="fixed"
+        ar-placement="floor"
+        loading="eager"
+        reveal="auto">
+      </model-viewer>
+      <p class="hint">Drag to turn · Pinch or scroll to zoom</p>
+    </div>
+    <p class="quote"><a href="https://artesao.ca/quote">Request a quote</a></p>
+  </main>
+  <script>
+(function () {
+  function roomViewPlan(userAgent, canActivateAR, touchMac) {
+    const ua = String(userAgent || '');
+    const apple = /iPhone|iPad|iPod|Macintosh/i.test(ua);
+    const android = /Android/i.test(ua);
+    const quickLookBlocked = apple && /FBAN|FB_IAB|FBIOS|Instagram|MessengerForiOS|LinkedInApp/i.test(ua);
+    const social = /FBAN|FB_IAB|FBIOS|Instagram|MessengerForiOS|LinkedInApp|TikTok|musical_ly|BytedanceWebview|Snapchat|Pinterest|MicroMessenger/i.test(ua);
+    const iosShell = /iPhone|iPad|iPod/i.test(ua) && !/Safari\/|CriOS\/|EdgiOS\/|FxiOS\/|GSA\/|DuckDuckGo\//.test(ua);
+    const inApp = social || iosShell;
+    const phone = /iPhone|iPad|iPod|Android|Mobile/i.test(ua) || !!touchMac;
+    let note = 'desktop';
+    if (inApp && android) note = 'android-app';
+    else if (inApp) note = 'ios-app';
+    else if (phone) note = 'phone';
+    return {
+      activate: !quickLookBlocked && !!canActivateAR,
+      note,
+    };
+  }
+
+  function chromeIntentUrl(pageUrl) {
+    const url = new URL(pageUrl);
+    const scheme = url.protocol.replace(/:$/, '');
+    const fallback = encodeURIComponent(url.href);
+    return `intent://${url.host}${url.pathname}${url.search}#Intent;scheme=${scheme};package=com.android.chrome;S.browser_fallback_url=${fallback};end`;
+  }
+
+  function qrModules(text) {
+    const bytes = new TextEncoder().encode(String(text));
+    const codewords = [
+      0,
+      26, 44, 70, 100, 134, 172, 196, 242, 292, 346,
+      404, 466, 532, 581, 655, 733, 815, 901, 991, 1085,
+      1156, 1258, 1364, 1474, 1588, 1706, 1828, 1921, 2051, 2185,
+      2323, 2465, 2611, 2761, 2876, 3034, 3196, 3362, 3532, 3706,
+    ];
+    const ecCodewords = [
+      10, 16, 26, 36, 48, 64, 72, 88, 110, 130,
+      150, 176, 198, 216, 240, 280, 308, 338, 364, 416,
+      442, 476, 504, 560, 588, 644, 700, 728, 784, 812,
+      868, 924, 980, 1036, 1064, 1120, 1204, 1260, 1316, 1372,
+    ];
+    const ecBlocks = [
+      1, 1, 1, 2, 2, 4, 4, 4, 5, 5,
+      5, 8, 9, 9, 10, 10, 11, 13, 14, 16,
+      17, 17, 18, 20, 21, 23, 25, 26, 28, 29,
+      31, 33, 35, 37, 38, 40, 43, 45, 47, 49,
+    ];
+  
+    function countBits(version) {
+      return version < 10 ? 8 : 16;
+    }
+  
+    function capacity(version) {
+      const dataBits = (codewords[version] - ecCodewords[version - 1]) * 8;
+      return Math.floor((dataBits - 4 - countBits(version)) / 8);
+    }
+  
+    let version = 0;
+    for (let current = 1; current <= 40; current++) {
+      if (bytes.length <= capacity(current)) {
+        version = current;
+        break;
+      }
+    }
+    if (!version) throw new Error('This link is too long for a QR code.');
+  
+    const exp = new Uint8Array(512);
+    const log = new Uint8Array(256);
+    let field = 1;
+    for (let i = 0; i < 255; i++) {
+      exp[i] = field;
+      log[field] = i;
+      field <<= 1;
+      if (field & 0x100) field ^= 0x11d;
+    }
+    for (let i = 255; i < 512; i++) exp[i] = exp[i - 255];
+  
+    function gfMul(x, y) {
+      if (x === 0 || y === 0) return 0;
+      return exp[log[x] + log[y]];
+    }
+  
+    function polyMul(p1, p2) {
+      const coeff = new Uint8Array(p1.length + p2.length - 1);
+      for (let i = 0; i < p1.length; i++) {
+        for (let j = 0; j < p2.length; j++) coeff[i + j] ^= gfMul(p1[i], p2[j]);
+      }
+      return coeff;
+    }
+  
+    function rsEncode(data, degree) {
+      let gen = new Uint8Array([1]);
+      for (let i = 0; i < degree; i++) gen = polyMul(gen, new Uint8Array([1, exp[i]]));
+      let result = new Uint8Array(data.length + degree);
+      result.set(data);
+      while (result.length - gen.length >= 0) {
+        const lead = result[0];
+        for (let i = 0; i < gen.length; i++) result[i] ^= gfMul(gen[i], lead);
+        let offset = 0;
+        while (offset < result.length && result[offset] === 0) offset++;
+        result = result.slice(offset);
+      }
+      const start = degree - result.length;
+      if (start > 0) {
+        const padded = new Uint8Array(degree);
+        padded.set(result, start);
+        return padded;
+      }
+      return result;
+    }
+  
+    const bits = [];
+    let bitLength = 0;
+    function put(num, length) {
+      for (let i = 0; i < length; i++) putBit(((num >>> (length - i - 1)) & 1) === 1);
+    }
+    function putBit(bit) {
+      const index = Math.floor(bitLength / 8);
+      if (bits.length <= index) bits.push(0);
+      if (bit) bits[index] |= 0x80 >>> (bitLength % 8);
+      bitLength++;
+    }
+  
+    put(0x4, 4);
+    put(bytes.length, countBits(version));
+    for (let i = 0; i < bytes.length; i++) put(bytes[i], 8);
+  
+    const dataCodewordCount = codewords[version] - ecCodewords[version - 1];
+    const dataBits = dataCodewordCount * 8;
+    if (bitLength + 4 <= dataBits) put(0, 4);
+    while (bitLength % 8 !== 0) putBit(0);
+    const padBytes = (dataBits - bitLength) / 8;
+    for (let i = 0; i < padBytes; i++) put(i % 2 ? 0x11 : 0xec, 8);
+  
+    const total = codewords[version];
+    const blockCount = ecBlocks[version - 1];
+    const blocksInGroup2 = total % blockCount;
+    const blocksInGroup1 = blockCount - blocksInGroup2;
+    const dataInGroup1 = Math.floor(dataCodewordCount / blockCount);
+    const ecCount = Math.floor(total / blockCount) - dataInGroup1;
+    const source = new Uint8Array(bits);
+    const dataBlocks = [];
+    const ecData = [];
+    let offset = 0;
+    let maxData = 0;
+    for (let b = 0; b < blockCount; b++) {
+      const size = b < blocksInGroup1 ? dataInGroup1 : dataInGroup1 + 1;
+      const block = source.slice(offset, offset + size);
+      dataBlocks.push(block);
+      ecData.push(rsEncode(block, ecCount));
+      offset += size;
+      if (size > maxData) maxData = size;
+    }
+    const stream = new Uint8Array(total);
+    let index = 0;
+    for (let i = 0; i < maxData; i++) {
+      for (let b = 0; b < blockCount; b++) {
+        if (i < dataBlocks[b].length) stream[index++] = dataBlocks[b][i];
+      }
+    }
+    for (let i = 0; i < ecCount; i++) {
+      for (let b = 0; b < blockCount; b++) stream[index++] = ecData[b][i];
+    }
+  
+    const size = version * 4 + 17;
+    const dark = new Uint8Array(size * size);
+    const reserved = new Uint8Array(size * size);
+    function set(row, col, value, hold) {
+      const at = row * size + col;
+      dark[at] = value ? 1 : 0;
+      if (hold) reserved[at] = 1;
+    }
+    function get(row, col) {
+      return dark[row * size + col];
+    }
+  
+    const finders = [[0, 0], [size - 7, 0], [0, size - 7]];
+    for (let f = 0; f < finders.length; f++) {
+      const row = finders[f][0];
+      const col = finders[f][1];
+      for (let r = -1; r <= 7; r++) {
+        if (row + r <= -1 || size <= row + r) continue;
+        for (let c = -1; c <= 7; c++) {
+          if (col + c <= -1 || size <= col + c) continue;
+          const edge = (r >= 0 && r <= 6 && (c === 0 || c === 6))
+            || (c >= 0 && c <= 6 && (r === 0 || r === 6))
+            || (r >= 2 && r <= 4 && c >= 2 && c <= 4);
+          set(row + r, col + c, edge, true);
+        }
+      }
+    }
+  
+    for (let r = 8; r < size - 8; r++) {
+      const on = r % 2 === 0;
+      set(r, 6, on, true);
+      set(6, r, on, true);
+    }
+  
+    if (version > 1) {
+      const posCount = Math.floor(version / 7) + 2;
+      const intervals = size === 145 ? 26 : Math.ceil((size - 13) / (2 * posCount - 2)) * 2;
+      const positions = [size - 7];
+      for (let i = 1; i < posCount - 1; i++) positions[i] = positions[i - 1] - intervals;
+      positions.push(6);
+      positions.reverse();
+      for (let i = 0; i < positions.length; i++) {
+        for (let j = 0; j < positions.length; j++) {
+          if ((i === 0 && j === 0) || (i === 0 && j === positions.length - 1) || (i === positions.length - 1 && j === 0)) continue;
+          const row = positions[i];
+          const col = positions[j];
+          for (let r = -2; r <= 2; r++) {
+            for (let c = -2; c <= 2; c++) {
+              const on = r === -2 || r === 2 || c === -2 || c === 2 || (r === 0 && c === 0);
+              set(row + r, col + c, on, true);
+            }
+          }
+        }
+      }
+    }
+  
+    function bchDigit(data) {
+      let digit = 0;
+      let value = data;
+      while (value !== 0) {
+        digit++;
+        value >>>= 1;
+      }
+      return digit;
+    }
+  
+    function formatBits(mask) {
+      const g15 = (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | 1;
+      const g15Mask = (1 << 14) | (1 << 12) | (1 << 10) | (1 << 4) | (1 << 1);
+      const g15Digit = bchDigit(g15);
+      let body = mask << 10;
+      while (bchDigit(body) - g15Digit >= 0) body ^= g15 << (bchDigit(body) - g15Digit);
+      return ((mask << 10) | body) ^ g15Mask;
+    }
+  
+    function writeFormat(mask) {
+      const bits = formatBits(mask);
+      for (let i = 0; i < 15; i++) {
+        const on = ((bits >> i) & 1) === 1;
+        if (i < 6) set(i, 8, on, true);
+        else if (i < 8) set(i + 1, 8, on, true);
+        else set(size - 15 + i, 8, on, true);
+        if (i < 8) set(8, size - i - 1, on, true);
+        else if (i < 9) set(8, 15 - i - 1 + 1, on, true);
+        else set(8, 15 - i - 1, on, true);
+      }
+      set(size - 8, 8, 1, true);
+    }
+  
+    function versionBits(current) {
+      const g18 = (1 << 12) | (1 << 11) | (1 << 10) | (1 << 9) | (1 << 8) | (1 << 5) | (1 << 2) | 1;
+      const g18Digit = bchDigit(g18);
+      let body = current << 12;
+      while (bchDigit(body) - g18Digit >= 0) body ^= g18 << (bchDigit(body) - g18Digit);
+      return (current << 12) | body;
+    }
+  
+    writeFormat(0);
+    if (version >= 7) {
+      const info = versionBits(version);
+      for (let i = 0; i < 18; i++) {
+        const row = Math.floor(i / 3);
+        const col = (i % 3) + size - 11;
+        const on = ((info >> i) & 1) === 1;
+        set(row, col, on, true);
+        set(col, row, on, true);
+      }
+    }
+  
+    let inc = -1;
+    let row = size - 1;
+    let bitIndex = 7;
+    let byteIndex = 0;
+    for (let col = size - 1; col > 0; col -= 2) {
+      if (col === 6) col--;
+      for (;;) {
+        for (let c = 0; c < 2; c++) {
+          if (!reserved[row * size + (col - c)]) {
+            let on = false;
+            if (byteIndex < stream.length) on = ((stream[byteIndex] >>> bitIndex) & 1) === 1;
+            set(row, col - c, on, false);
+            bitIndex--;
+            if (bitIndex === -1) {
+              byteIndex++;
+              bitIndex = 7;
+            }
+          }
+        }
+        row += inc;
+        if (row < 0 || size <= row) {
+          row -= inc;
+          inc = -inc;
+          break;
+        }
+      }
+    }
+  
+    function maskAt(pattern, i, j) {
+      switch (pattern) {
+        case 0: return (i + j) % 2 === 0;
+        case 1: return i % 2 === 0;
+        case 2: return j % 3 === 0;
+        case 3: return (i + j) % 3 === 0;
+        case 4: return (Math.floor(i / 2) + Math.floor(j / 3)) % 2 === 0;
+        case 5: return ((i * j) % 2) + ((i * j) % 3) === 0;
+        case 6: return (((i * j) % 2) + ((i * j) % 3)) % 2 === 0;
+        default: return (((i * j) % 3) + ((i + j) % 2)) % 2 === 0;
+      }
+    }
+  
+    function applyMask(pattern) {
+      for (let col = 0; col < size; col++) {
+        for (let r = 0; r < size; r++) {
+          if (reserved[r * size + col]) continue;
+          if (maskAt(pattern, r, col)) dark[r * size + col] ^= 1;
+        }
+      }
+    }
+  
+    function penalty() {
+      let points = 0;
+      for (let r = 0; r < size; r++) {
+        let runCol = 0;
+        let runRow = 0;
+        let lastCol = null;
+        let lastRow = null;
+        for (let c = 0; c < size; c++) {
+          const down = get(r, c);
+          if (down === lastCol) runCol++;
+          else {
+            if (runCol >= 5) points += 3 + (runCol - 5);
+            lastCol = down;
+            runCol = 1;
+          }
+          const across = get(c, r);
+          if (across === lastRow) runRow++;
+          else {
+            if (runRow >= 5) points += 3 + (runRow - 5);
+            lastRow = across;
+            runRow = 1;
+          }
+        }
+        if (runCol >= 5) points += 3 + (runCol - 5);
+        if (runRow >= 5) points += 3 + (runRow - 5);
+      }
+      let blocks = 0;
+      for (let r = 0; r < size - 1; r++) {
+        for (let c = 0; c < size - 1; c++) {
+          const sum = get(r, c) + get(r, c + 1) + get(r + 1, c) + get(r + 1, c + 1);
+          if (sum === 4 || sum === 0) blocks++;
+        }
+      }
+      points += blocks * 3;
+      for (let r = 0; r < size; r++) {
+        let bitsCol = 0;
+        let bitsRow = 0;
+        for (let c = 0; c < size; c++) {
+          bitsCol = ((bitsCol << 1) & 0x7ff) | get(r, c);
+          if (c >= 10 && (bitsCol === 0x5d0 || bitsCol === 0x05d)) points += 40;
+          bitsRow = ((bitsRow << 1) & 0x7ff) | get(c, r);
+          if (c >= 10 && (bitsRow === 0x5d0 || bitsRow === 0x05d)) points += 40;
+        }
+      }
+      let darkCount = 0;
+      for (let i = 0; i < dark.length; i++) darkCount += dark[i];
+      const balance = Math.abs(Math.ceil((darkCount * 100 / dark.length) / 5) - 10);
+      return points + balance * 10;
+    }
+  
+    let best = 0;
+    let bestScore = Infinity;
+    for (let pattern = 0; pattern < 8; pattern++) {
+      writeFormat(pattern);
+      applyMask(pattern);
+      const score = penalty();
+      applyMask(pattern);
+      if (score < bestScore) {
+        bestScore = score;
+        best = pattern;
+      }
+    }
+    applyMask(best);
+    writeFormat(best);
+  
+    const modules = [];
+    for (let r = 0; r < size; r++) {
+      const line = [];
+      for (let c = 0; c < size; c++) line.push(get(r, c) === 1);
+      modules.push(line);
+    }
+    return modules;
+  }
+
+  function qrSvgMarkup(text) {
+    const modules = qrModules(text);
+    const quiet = 4;
+    const n = modules.length;
+    const full = n + quiet * 2;
+    const dark = '#1a1410';
+    const light = '#f6f1ea';
+    let body = '';
+    for (let y = 0; y < n; y++) {
+      let x = 0;
+      while (x < n) {
+        if (!modules[y][x]) {
+          x++;
+          continue;
+        }
+        const start = x;
+        while (x < n && modules[y][x]) x++;
+        body += '<rect x="' + (start + quiet) + '" y="' + (y + quiet) + '" width="' + (x - start) + '" height="1" fill="' + dark + '"/>';
+      }
+    }
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + full + ' ' + full + '" width="' + (full * 4) + '" height="' + (full * 4) + '" shape-rendering="crispEdges" focusable="false">'
+      + '<rect width="' + full + '" height="' + full + '" fill="' + light + '"/>'
+      + body
+      + '</svg>';
+  }
+
+  var viewer = document.querySelector('model-viewer');
+  var button = document.getElementById('room');
+  var note = document.getElementById('room-note');
+  var copyButton = document.getElementById('room-copy');
+  var urlLine = document.getElementById('room-url');
+  var live = document.getElementById('room-status');
+  var qrBlock = document.getElementById('room-qr');
+  var qrFrame = document.getElementById('room-qr-frame');
+  var openLink = document.getElementById('room-open');
+  var messages = note ? note.querySelectorAll('[data-for]') : [];
+  var settled = false;
+  var waiting = false;
+  var copiedTimer = 0;
+
+  function touchMac() {
+    return navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+  }
+
+  function markSettled() { settled = true; }
+
+  function watchAr() {
+    var finish = function () { markSettled(); };
+    if (!viewer || !window.customElements || !customElements.whenDefined) {
+      finish();
+      return;
+    }
+    var fallback = setTimeout(finish, 2500);
+    customElements.whenDefined('model-viewer').then(function () {
+      var pending = Promise.resolve(false);
+      if (navigator.xr && navigator.xr.isSessionSupported) {
+        pending = navigator.xr.isSessionSupported('immersive-ar').catch(function () { return false; });
+      }
+      pending.then(function () {
+        var started = Date.now();
+        var timer = setInterval(function () {
+          if ((viewer && viewer.canActivateAR) || Date.now() - started > 1500) {
+            clearInterval(timer);
+            clearTimeout(fallback);
+            finish();
+          }
+        }, 40);
+      });
+    }).catch(function () {
+      clearTimeout(fallback);
+      finish();
+    });
+  }
+
+  function showNote() {
+    var kind = roomViewPlan(navigator.userAgent, false, touchMac()).note;
+    var url = location.href;
+    var desktop = kind === 'desktop';
+    var androidApp = kind === 'android-app';
+    for (var i = 0; i < messages.length; i++) {
+      messages[i].hidden = messages[i].getAttribute('data-for') !== kind;
+    }
+    qrBlock.hidden = !desktop;
+    openLink.hidden = !androidApp;
+    if (androidApp) openLink.href = chromeIntentUrl(url);
+    copyButton.classList.toggle('is-quiet', kind !== 'phone');
+    note.classList.toggle('is-desktop', desktop);
+    if (desktop) {
+      try { qrFrame.innerHTML = qrSvgMarkup(url); }
+      catch (error) { showCopyFallback(url); }
+    }
+    note.hidden = false;
+    button.setAttribute('aria-expanded', 'true');
+    if (note.focus) {
+      try { note.focus({ preventScroll: true }); } catch (error) { note.focus(); }
+    }
+    if (note.scrollIntoView) {
+      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      note.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+    }
+  }
+
+  function copyWithCommand(text) {
+    var area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('aria-hidden', 'true');
+    area.style.position = 'fixed';
+    area.style.top = '0';
+    area.style.left = '0';
+    area.style.width = '1px';
+    area.style.height = '1px';
+    area.style.padding = '0';
+    area.style.border = 'none';
+    area.style.outline = 'none';
+    area.style.boxShadow = 'none';
+    area.style.background = 'transparent';
+    area.style.fontSize = '16px';
+    document.body.appendChild(area);
+    area.focus();
+    area.select();
+    try { area.setSelectionRange(0, area.value.length); } catch (error) {}
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (error) { ok = false; }
+    document.body.removeChild(area);
+    return ok;
+  }
+
+  function confirmCopied() {
+    copyButton.textContent = 'Copied';
+    copyButton.classList.add('is-copied');
+    live.textContent = 'Link copied';
+    try { copyButton.focus({ preventScroll: true }); } catch (error) { copyButton.focus(); }
+    clearTimeout(copiedTimer);
+    copiedTimer = setTimeout(function () {
+      copyButton.textContent = 'Copy link';
+      copyButton.classList.remove('is-copied');
+    }, 3200);
+  }
+
+  function showCopyFallback(url) {
+    urlLine.hidden = false;
+    urlLine.textContent = url;
+    live.textContent = 'Select the link below and copy it';
+  }
+
+  if (!button || !note || !copyButton || !urlLine || !live || !qrBlock || !qrFrame || !openLink) return;
+
+  button.addEventListener('click', function () {
+    var can = !!(viewer && viewer.canActivateAR);
+    var plan = roomViewPlan(navigator.userAgent, can, touchMac());
+    if (plan.activate) {
+      viewer.activateAR();
+      return;
+    }
+    var blocked = !roomViewPlan(navigator.userAgent, true, touchMac()).activate;
+    if (!settled && !blocked) {
+      if (waiting) return;
+      waiting = true;
+      var timer = setInterval(function () {
+        var ready = !!(viewer && viewer.canActivateAR);
+        if (ready && roomViewPlan(navigator.userAgent, true, touchMac()).activate) {
+          clearInterval(timer);
+          waiting = false;
+          viewer.activateAR();
+          return;
+        }
+        if (settled) {
+          clearInterval(timer);
+          waiting = false;
+          showNote();
+        }
+      }, 40);
+      return;
+    }
+    showNote();
+  });
+
+  copyButton.addEventListener('click', function () {
+    var url = location.href;
+    if (copyWithCommand(url)) {
+      confirmCopied();
+      return;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(confirmCopied).catch(function () {
+        showCopyFallback(url);
+      });
+      return;
+    }
+    showCopyFallback(url);
+  });
+
+  watchAr();
+})();
+  </script>
+</body>
+</html>
