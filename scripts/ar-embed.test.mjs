@@ -9,14 +9,14 @@ const snippets = [
   ['embed/windsor-arm-snippet.html', 'windsor-arm'],
   ['embed/traditional-turned-snippet.html', 'traditional-turned'],
   ['embed/traditional-straight-snippet.html', 'traditional-straight'],
-  ['embed/traditional-stool-snippet.html', 'traditional-stool'],
+  ['embed/traditional-stool-snippet.html', 'traditional-stool', 'v5'],
   ['embed/model-viewer-snippet.html', 'windsor'],
 ];
 
-for (const [file, slug] of snippets) {
-  test(`${file} points View in your room at the v5 USDZ`, async () => {
+for (const [file, slug, version = 'v6'] of snippets) {
+  test(`${file} points View in your room at the ${version} USDZ`, async () => {
     const html = await readFile(file, 'utf8');
-    const base = `https://cdn.jsdelivr.net/gh/ArtesaoFineFurniture/artesao-3d-models@v5/models/${slug}/${slug}`;
+    const base = `https://cdn.jsdelivr.net/gh/ArtesaoFineFurniture/artesao-3d-models@${version}/models/${slug}/${slug}`;
     assert.match(html, /model-viewer\/4\.3\.1\/model-viewer\.min\.js/);
     assert.match(html, /\n\s+ar\n/);
     assert.match(html, /ar-modes="scene-viewer webxr quick-look"/);
